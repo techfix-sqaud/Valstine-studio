@@ -22,6 +22,10 @@ dist-electron
 dist-server
 *.local
 
+# .NET build output
+bin/
+obj/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
