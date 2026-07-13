@@ -1,0 +1,10 @@
+{
+  "tagline": "Review, approve, and share work without leaving the workspace.",
+  "description": "Comments, mentions, review requests, and shared notebooks and dashboards built into every project.",
+  "capabilities": [
+    "Comments, mentions, and review requests on any asset",
+    "Branching and version history for notebooks and queries",
+    "Shared dashboards and a project wiki",
+    "Team permissions and approvals"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "area": [
+    { "month": "Nov", "retention": 100, "learners": 782 },
+    { "month": "Dec", "retention": 74.8, "learners": 585 },
+    { "month": "Jan", "retention": 63.4, "learners": 496 },
+    { "month": "Feb", "retention": 58.1, "learners": 454 },
+    { "month": "Mar", "retention": 54.7, "learners": 428 }
+  ],
+  "bar": [
+    { "region": "North", "current": 413, "prev": 388 },
+    { "region": "West", "current": 396, "prev": 371 },
+    { "region": "Central", "current": 341, "prev": 320 },
+    { "region": "South", "current": 299, "prev": 285 }
+  ],
+  "line": [
+    { "q": "Q1", "ms": 118 },
+    { "q": "Q2", "ms": 89 },
+    { "q": "Q3", "ms": 72 },
+    { "q": "Q4", "ms": 58 },
+    { "q": "Q5", "ms": 42 },
+    { "q": "Q6", "ms": 31 }
+  ]
+}

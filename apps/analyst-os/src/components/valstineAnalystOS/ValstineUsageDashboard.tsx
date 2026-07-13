@@ -28,34 +28,18 @@ import {
   Zap,
 } from "lucide-react";
 import type { DBConnection, QueryResult } from "@valstine/core/lib/mock-data";
-import {
-  excelTemplateLibrary,
-  type AnalystActivityId,
-} from "./analyst-os-data";
+import excelTemplateLibrary from "../../../demos/roadmap-placeholders/excel-template-library.json";
+import chartPreviewSamples from "../../../demos/bi-studio/chart-preview-samples.json";
+import demoUsageSummary from "../../../demos/usage-dashboard/demo-usage-summary.json";
+import type { WorkbenchPillarId } from "../../lib/pillars";
+import type { UsageAnalytics } from "@valstine/core/lib/api";
+import { useUsageAnalytics } from "../../hooks/use-usage-analytics";
 
-const retentionData = [
-  { month: "Nov", retention: 100, learners: 782 },
-  { month: "Dec", retention: 74.8, learners: 585 },
-  { month: "Jan", retention: 63.4, learners: 496 },
-  { month: "Feb", retention: 58.1, learners: 454 },
-  { month: "Mar", retention: 54.7, learners: 428 },
-];
-
-const revenueData = [
-  { region: "North", current: 413, prev: 388 },
-  { region: "West", current: 396, prev: 371 },
-  { region: "Central", current: 341, prev: 320 },
-  { region: "South", current: 299, prev: 285 },
-];
-
-const runtimeTrend = [
-  { q: "Q1", ms: 118 },
-  { q: "Q2", ms: 89 },
-  { q: "Q3", ms: 72 },
-  { q: "Q4", ms: 58 },
-  { q: "Q5", ms: 42 },
-  { q: "Q6", ms: 31 },
-];
+// Generic sample shapes used only to preview what an area/bar/line chart
+// looks like in the chart-type builder/gallery below — not real analytics.
+const retentionData = chartPreviewSamples.area;
+const revenueData = chartPreviewSamples.bar;
+const runtimeTrend = chartPreviewSamples.line;
 
 const CHART_TYPES = [
   { id: "area", label: "Area" },
@@ -101,13 +85,7 @@ const VIZ_ITEMS: { id: ChartTypeId; title: string; detail: string }[] = [
   },
 ];
 
-const LIVE_TABS = [
-  { id: "retention" as const, label: "Retention" },
-  { id: "revenue" as const, label: "Revenue" },
-  { id: "runtime" as const, label: "Runtime" },
-];
-
-type LiveTabId = "retention" | "revenue" | "runtime";
+type UsageMode = "live" | "demo";
 
 const TOOLTIP_STYLE: CSSProperties = {
   background: "var(--analyst-tooltip)",
@@ -201,7 +179,7 @@ function MiniKpiBoard({
 }
 
 type DashboardProps = {
-  activeActivity: AnalystActivityId;
+  activeActivity: WorkbenchPillarId;
   activityMessage: string;
   aiStatusLabel: string;
   connectedLabel: string;
@@ -237,10 +215,16 @@ export function ValstineUsageDashboard({
   queryRuntimeMs,
   workspaceCount,
 }: DashboardProps) {
-  const [liveTab, setLiveTab] = useState<LiveTabId>("retention");
   const [builderChartType, setBuilderChartType] = useState<ChartTypeId>("bar");
   const [builderAxis, setBuilderAxis] = useState({ x: "", y: "" });
   const [selectedViz, setSelectedViz] = useState<ChartTypeId>("area");
+
+  const { data: liveUsage, loading: usageLoading } = useUsageAnalytics();
+  const [usageMode, setUsageMode] = useState<UsageMode | null>(null);
+  const resolvedUsageMode: UsageMode =
+    usageMode ?? (liveUsage?.hasData ? "live" : "demo");
+  const usageAnalytics: UsageAnalytics =
+    resolvedUsageMode === "live" && liveUsage ? liveUsage : (demoUsageSummary as UsageAnalytics);
 
   const recentLogs = logEntries.slice(-4).reverse();
   const connectedEngines = connections.filter(
@@ -258,56 +242,6 @@ export function ValstineUsageDashboard({
     return ["month", "retention_pct", "active_learners", "cohort_size"];
   }, [queryResult]);
 
-  const liveResultData = useMemo<ChartPoint[] | null>(() => {
-    if (
-      !queryResult ||
-      queryResult.status !== "success" ||
-      !queryResult.rows.length
-    ) {
-      return null;
-    }
-
-    return queryResult.rows.slice(0, 8).map((row) => {
-      const output: ChartPoint = {};
-
-      for (const column of queryResult.columns) {
-        const rawValue = row[column];
-        const cleanedValue = String(rawValue ?? "").replace(/[$,%\s]/g, "");
-        const numericValue = Number(cleanedValue);
-        output[column] =
-          Number.isFinite(numericValue) && cleanedValue !== ""
-            ? numericValue
-            : String(rawValue ?? "");
-      }
-
-      return output;
-    });
-  }, [queryResult]);
-
-  const liveNumCol = useMemo(() => {
-    if (!queryResult || queryResult.status !== "success") {
-      return null;
-    }
-
-    return (
-      queryResult.columns.find((column) =>
-        queryResult.rows.some((row) => {
-          const value = row[column];
-          return Number.isFinite(
-            Number(String(value ?? "").replace(/[$,%\s]/g, "")),
-          );
-        }),
-      ) ?? null
-    );
-  }, [queryResult]);
-
-  const liveLabelCol = useMemo(() => {
-    if (!liveNumCol || !queryResult) {
-      return null;
-    }
-    return queryResult.columns.find((column) => column !== liveNumCol) ?? null;
-  }, [liveNumCol, queryResult]);
-
   const activityLabel = useMemo(() => {
     if (activeActivity === "viz") {
       return "BI studio focus";
@@ -321,104 +255,51 @@ export function ValstineUsageDashboard({
     return "Analyst workspace";
   }, [activeActivity]);
 
-  const renderLiveChart = () => {
-    if (liveTab === "retention") {
-      const data = liveResultData ?? retentionData;
-      const xKey = liveResultData ? (liveLabelCol ?? "month") : "month";
-      const yKey = liveResultData ? (liveNumCol ?? "retention") : "retention";
+  const renderUsageTrendChart = () => (
+    <AreaChart data={usageAnalytics.trend}>
+      <defs>
+        <linearGradient id="usageTrendGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="5%" stopColor="var(--analyst-accent)" stopOpacity={0.35} />
+          <stop offset="95%" stopColor="var(--analyst-accent)" stopOpacity={0} />
+        </linearGradient>
+      </defs>
+      <CartesianGrid strokeDasharray="3 3" stroke="var(--analyst-border)" />
+      <XAxis
+        dataKey="date"
+        tick={{ fill: "var(--analyst-muted)", fontSize: 11 }}
+      />
+      <YAxis tick={{ fill: "var(--analyst-muted)", fontSize: 11 }} allowDecimals={false} />
+      <Tooltip contentStyle={TOOLTIP_STYLE} />
+      <Area
+        type="monotone"
+        dataKey="count"
+        name="Queries"
+        stroke="var(--analyst-accent)"
+        fill="url(#usageTrendGrad)"
+        strokeWidth={2}
+        dot={{ r: 3, fill: "var(--analyst-accent)" }}
+      />
+    </AreaChart>
+  );
 
-      return (
-        <AreaChart data={data}>
-          <defs>
-            <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop
-                offset="5%"
-                stopColor="var(--analyst-accent)"
-                stopOpacity={0.35}
-              />
-              <stop
-                offset="95%"
-                stopColor="var(--analyst-accent)"
-                stopOpacity={0}
-              />
-            </linearGradient>
-          </defs>
-          <CartesianGrid strokeDasharray="3 3" stroke="var(--analyst-border)" />
-          <XAxis
-            dataKey={xKey}
-            tick={{ fill: "var(--analyst-muted)", fontSize: 11 }}
-          />
-          <YAxis tick={{ fill: "var(--analyst-muted)", fontSize: 11 }} />
-          <Tooltip contentStyle={TOOLTIP_STYLE} />
-          <Area
-            type="monotone"
-            dataKey={yKey}
-            stroke="var(--analyst-accent)"
-            fill="url(#areaGrad)"
-            strokeWidth={2}
-            dot={{ r: 3, fill: "var(--analyst-accent)" }}
-          />
-        </AreaChart>
-      );
-    }
-
-    if (liveTab === "revenue") {
-      return (
-        <BarChart data={revenueData}>
-          <CartesianGrid strokeDasharray="3 3" stroke="var(--analyst-border)" />
-          <XAxis
-            dataKey="region"
-            tick={{ fill: "var(--analyst-muted)", fontSize: 11 }}
-          />
-          <YAxis
-            tick={{ fill: "var(--analyst-muted)", fontSize: 11 }}
-            tickFormatter={(value) => `$${value}k`}
-          />
-          <Tooltip
-            contentStyle={TOOLTIP_STYLE}
-            formatter={(value: number) => [`$${value}k`, ""]}
-          />
-          <Bar
-            dataKey="current"
-            name="Apr"
-            fill="var(--analyst-accent)"
-            radius={[4, 4, 0, 0]}
-          />
-          <Bar
-            dataKey="prev"
-            name="Mar"
-            fill="rgba(129,168,255,0.38)"
-            radius={[4, 4, 0, 0]}
-          />
-        </BarChart>
-      );
-    }
-
-    return (
-      <LineChart data={runtimeTrend}>
-        <CartesianGrid strokeDasharray="3 3" stroke="var(--analyst-border)" />
-        <XAxis
-          dataKey="q"
-          tick={{ fill: "var(--analyst-muted)", fontSize: 11 }}
-        />
-        <YAxis
-          tick={{ fill: "var(--analyst-muted)", fontSize: 11 }}
-          unit="ms"
-        />
-        <Tooltip
-          contentStyle={TOOLTIP_STYLE}
-          formatter={(value: number) => [`${value}ms`, "Runtime"]}
-        />
-        <Line
-          type="monotone"
-          dataKey="ms"
-          stroke="#4ade80"
-          strokeWidth={2}
-          dot={{ r: 4, fill: "#4ade80" }}
-        />
-      </LineChart>
-    );
-  };
+  const renderTopConnectionsChart = () => (
+    <BarChart data={usageAnalytics.topConnections} layout="vertical">
+      <CartesianGrid strokeDasharray="3 3" stroke="var(--analyst-border)" />
+      <XAxis
+        type="number"
+        allowDecimals={false}
+        tick={{ fill: "var(--analyst-muted)", fontSize: 11 }}
+      />
+      <YAxis
+        type="category"
+        dataKey="connectionName"
+        width={110}
+        tick={{ fill: "var(--analyst-muted)", fontSize: 11 }}
+      />
+      <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(value: number) => [value, "Queries"]} />
+      <Bar dataKey="count" fill="var(--analyst-accent)" radius={[0, 4, 4, 0]} />
+    </BarChart>
+  );
 
   const renderBuilderPreview = () => {
     if (builderChartType === "heatmap") {
@@ -778,21 +659,32 @@ export function ValstineUsageDashboard({
             background: "var(--analyst-panel)",
           }}
         >
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <div
-                className="text-[11px] uppercase tracking-[0.18em]"
+                className="flex items-center gap-2 text-[11px] uppercase tracking-[0.18em]"
                 style={{ color: "var(--analyst-muted)" }}
               >
-                Live Analysis · Real-time data visualization
+                Usage Analytics · {usageAnalytics.totalQueries} queries tracked
+                {resolvedUsageMode === "demo" && (
+                  <span
+                    className="rounded-full px-2 py-0.5 text-[10px] normal-case tracking-normal"
+                    style={{
+                      background: "var(--analyst-accent-soft)",
+                      color: "var(--analyst-accent)",
+                    }}
+                  >
+                    Showing demo data
+                  </span>
+                )}
               </div>
               <h3
                 className="mt-1 text-base font-semibold"
                 style={{ color: "var(--analyst-text)" }}
               >
-                {liveResultData && liveTab === "retention"
-                  ? "Live query result"
-                  : "Seeded demo — run a query to see live data"}
+                {resolvedUsageMode === "live"
+                  ? "Real usage across this workspace"
+                  : "Sample usage data"}
               </h3>
             </div>
             <div
@@ -802,35 +694,96 @@ export function ValstineUsageDashboard({
                 background: "var(--analyst-editor)",
               }}
             >
-              {LIVE_TABS.map((tab) => (
+              {(["live", "demo"] as const).map((mode) => (
                 <button
-                  key={tab.id}
-                  onClick={() => setLiveTab(tab.id)}
-                  className="rounded-lg px-3 py-1.5 text-[12px] font-medium capitalize transition"
+                  key={mode}
+                  onClick={() => setUsageMode(mode)}
+                  disabled={mode === "live" && usageLoading}
+                  className="rounded-lg px-3 py-1.5 text-[12px] font-medium capitalize transition disabled:opacity-50"
                   style={{
                     background:
-                      liveTab === tab.id
+                      resolvedUsageMode === mode
                         ? "var(--analyst-accent-soft)"
                         : "transparent",
                     color:
-                      liveTab === tab.id
+                      resolvedUsageMode === mode
                         ? "var(--analyst-accent)"
                         : "var(--analyst-muted)",
                     border:
-                      liveTab === tab.id
+                      resolvedUsageMode === mode
                         ? "1px solid var(--analyst-accent-border)"
                         : "1px solid transparent",
                   }}
                 >
-                  {tab.label}
+                  {mode} data
                 </button>
               ))}
             </div>
           </div>
-          <div className="mt-4 h-64">
-            <ResponsiveContainer width="100%" height="100%">
-              {renderLiveChart()}
-            </ResponsiveContainer>
+
+          <div className="mt-4 grid grid-cols-3 gap-2">
+            {[
+              { label: "Total queries", value: String(usageAnalytics.totalQueries) },
+              {
+                label: "Success rate",
+                value:
+                  usageAnalytics.successRate === null
+                    ? "—"
+                    : `${usageAnalytics.successRate}%`,
+              },
+              { label: "Avg runtime", value: `${usageAnalytics.avgExecutionTime}ms` },
+            ].map((stat) => (
+              <div
+                key={stat.label}
+                className="rounded-xl border p-3 text-center"
+                style={{
+                  borderColor: "var(--analyst-border)",
+                  background: "var(--analyst-editor)",
+                }}
+              >
+                <div
+                  className="text-lg font-semibold"
+                  style={{ color: "var(--analyst-text)" }}
+                >
+                  {stat.value}
+                </div>
+                <div
+                  className="mt-0.5 text-[10px] uppercase tracking-[0.14em]"
+                  style={{ color: "var(--analyst-muted)" }}
+                >
+                  {stat.label}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-4 grid gap-4 lg:grid-cols-[1.4fr_1fr]">
+            <div>
+              <div
+                className="mb-1 text-[10px] uppercase tracking-[0.16em]"
+                style={{ color: "var(--analyst-muted)" }}
+              >
+                Queries per day
+              </div>
+              <div className="h-48">
+                <ResponsiveContainer width="100%" height="100%">
+                  {renderUsageTrendChart()}
+                </ResponsiveContainer>
+              </div>
+            </div>
+            <div>
+              <div
+                className="mb-1 text-[10px] uppercase tracking-[0.16em]"
+                style={{ color: "var(--analyst-muted)" }}
+              >
+                Top connections
+              </div>
+              <div className="h-48">
+                <ResponsiveContainer width="100%" height="100%">
+                  {renderTopConnectionsChart()}
+                </ResponsiveContainer>
+              </div>
+            </div>
           </div>
         </section>
 

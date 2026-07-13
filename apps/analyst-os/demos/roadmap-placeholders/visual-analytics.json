@@ -1,0 +1,10 @@
+{
+  "tagline": "The right chart, recommended automatically.",
+  "description": "Chart-type recommendations, cross-filtering, and an AI narrative next to every visualization — beyond BI Studio's manual chart builder.",
+  "capabilities": [
+    "Automatic chart-type recommendation for any result set",
+    "Heatmaps, boxplots, Sankey diagrams, network graphs, and forecasts",
+    "Cross-highlighting and interactive filtering across charts",
+    "AI-written narrative alongside every chart"
+  ]
+}

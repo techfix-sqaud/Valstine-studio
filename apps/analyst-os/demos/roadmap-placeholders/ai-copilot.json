@@ -1,0 +1,10 @@
+{
+  "tagline": "Ask anything about your data, code, and models.",
+  "description": "A persistent assistant that understands every dataset, query, notebook, and model in this workspace, and cites the evidence behind every answer.",
+  "capabilities": [
+    "Answer natural-language questions against live data (\"Why did sales decline?\")",
+    "Generate and explain SQL, Python, and R across notebooks and queries",
+    "Find anomalies, leakage risks, and data quality issues on request",
+    "Compare models and summarize results in plain language"
+  ]
+}

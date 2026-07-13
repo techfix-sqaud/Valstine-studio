@@ -1,0 +1,6 @@
+[
+  "Auto-detect CSV schema for semester_enrollment_2026.csv",
+  "Normalize grade columns and suggest nullable fixes",
+  "Generate PostgreSQL and MySQL migration scripts",
+  "Preview 250 sample rows before loading"
+]

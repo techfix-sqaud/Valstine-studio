@@ -22,6 +22,10 @@ dist-electron
 dist-server
 *.local
 
+# Playwright output
+test-results/
+playwright-report/
+
 # .NET build output
 bin/
 obj/

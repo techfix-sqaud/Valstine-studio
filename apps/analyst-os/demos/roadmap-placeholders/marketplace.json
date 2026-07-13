@@ -1,0 +1,10 @@
+{
+  "tagline": "Connect everything, without leaving the workspace.",
+  "description": "First-party and community extensions for warehouses, clouds, and the tools your team already uses.",
+  "capabilities": [
+    "Snowflake, BigQuery, Redshift, Databricks, and cloud warehouses",
+    "GitHub, Slack, Teams, Jira, Salesforce, and HubSpot integrations",
+    "Python and R package support",
+    "Custom plugin support for internal tools"
+  ]
+}

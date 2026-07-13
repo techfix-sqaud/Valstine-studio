@@ -1,0 +1,10 @@
+{
+  "tagline": "Stop re-explaining your business context.",
+  "description": "The assistant remembers project objectives, business definitions, and team conventions so context never has to be repeated.",
+  "capabilities": [
+    "Remembers business definitions and column meanings",
+    "Learns preferred visualizations and common transformations",
+    "Retains company and team terminology across sessions",
+    "Applies past decisions automatically in future analysis"
+  ]
+}

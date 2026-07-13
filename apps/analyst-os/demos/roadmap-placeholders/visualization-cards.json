@@ -1,0 +1,14 @@
+[
+  {
+    "title": "Retention Heatmap",
+    "detail": "Auto-generated from the last query with cohort and month buckets."
+  },
+  {
+    "title": "Revenue Pulse",
+    "detail": "Line chart with anomaly bands and AI-generated commentary."
+  },
+  {
+    "title": "Warehouse Risk",
+    "detail": "Scatter plot of anomaly frequency vs. fulfillment delay."
+  }
+]

@@ -1,0 +1,10 @@
+{
+  "tagline": "Understand a new dataset in seconds, not hours.",
+  "description": "Automatic schema analysis, quality scoring, and a plain-language summary the moment a dataset is imported.",
+  "capabilities": [
+    "Schema, distribution, and correlation analysis on import",
+    "Missing value, duplicate, and outlier detection",
+    "Sensitive-data and business-key detection",
+    "Quality and readiness scores with a natural-language summary"
+  ]
+}

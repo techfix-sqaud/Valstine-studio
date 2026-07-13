@@ -1,0 +1,10 @@
+{
+  "tagline": "What happened, why, and what to do about it.",
+  "description": "Ranks findings by estimated business impact instead of just rendering charts — the product's signature analysis layer.",
+  "capabilities": [
+    "Surface what changed, what's unusual, and what matters most",
+    "Rank findings by estimated business impact",
+    "Recommend a concrete next action with a stated confidence level",
+    "Link every finding back to the underlying data as evidence"
+  ]
+}

@@ -1,0 +1,17 @@
+[
+  {
+    "title": "Finance Monthly Close",
+    "format": "Excel workbook · 6 tabs",
+    "detail": "Variance checks, pivot-ready summaries, and a governed assumptions sheet for finance handoff."
+  },
+  {
+    "title": "Ops Reconciliation Pack",
+    "format": "Excel workbook · 4 tabs",
+    "detail": "Warehouse exports, SKU exception pivots, and a QA sheet built for data engineering triage."
+  },
+  {
+    "title": "Executive KPI Brief",
+    "format": "Excel workbook · 5 tabs",
+    "detail": "Board-ready charts, commentary prompts, and an audit trail sheet for refresh ownership."
+  }
+]

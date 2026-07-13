@@ -1,0 +1,10 @@
+{
+  "tagline": "The right statistical test, with assumptions explained.",
+  "description": "Recommends hypothesis tests, regressions, and other statistical methods for your data, explains assumptions up front, and interprets results in plain language.",
+  "capabilities": [
+    "Recommend hypothesis tests, ANOVA, regression, and clustering",
+    "Explain test assumptions before running anything",
+    "Interpret results and confidence intervals in plain language",
+    "Feature selection and PCA support"
+  ]
+}

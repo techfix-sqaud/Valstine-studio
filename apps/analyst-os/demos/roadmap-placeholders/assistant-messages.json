@@ -1,0 +1,17 @@
+[
+  {
+    "role": "assistant",
+    "title": "Database Copilot",
+    "body": "I rewrote the retention query to pre-aggregate by month. Estimated runtime dropped from 118 ms to 42 ms."
+  },
+  {
+    "role": "user",
+    "title": "You",
+    "body": "Explain why month two retention dipped for north-hub learners."
+  },
+  {
+    "role": "assistant",
+    "title": "Database Copilot",
+    "body": "The sharpest drop aligns with late assignment submission spikes. I recommend joining course_activity and filtering by support cohort before charting."
+  }
+]

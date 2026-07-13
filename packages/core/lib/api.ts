@@ -435,6 +435,22 @@ export async function appClearHistory(): Promise<{ ok: boolean; error?: string }
   return request('DELETE', '/api/app/history');
 }
 
+export interface UsageAnalytics {
+  ok: boolean;
+  totalQueries: number;
+  successCount: number;
+  errorCount: number;
+  successRate: number | null;
+  avgExecutionTime: number;
+  trend: { date: string; count: number }[];
+  topConnections: { connectionId: string; connectionName: string; count: number }[];
+  hasData: boolean;
+}
+
+export async function appGetUsageAnalytics(): Promise<UsageAnalytics> {
+  return get<UsageAnalytics>('/api/app/analytics/usage');
+}
+
 // ─── ApiTester persistence (replaces localStorage) ───
 
 export interface SavedApiRequest {

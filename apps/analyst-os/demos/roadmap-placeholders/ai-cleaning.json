@@ -1,0 +1,10 @@
+{
+  "tagline": "Guided, explainable data cleaning — not manual scripts.",
+  "description": "One-click fixes for common data quality issues, each with an explanation, confidence score, and full rollback before you commit.",
+  "capabilities": [
+    "Fix missing values, duplicates, and inconsistent categories",
+    "Normalize dates, units, encodings, and casing",
+    "Preview every change before applying it",
+    "Full rollback and before/after comparison"
+  ]
+}

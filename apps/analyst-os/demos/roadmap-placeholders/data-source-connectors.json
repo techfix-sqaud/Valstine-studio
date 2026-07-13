@@ -1,0 +1,17 @@
+[
+  {
+    "title": "Operational Databases",
+    "detail": "PostgreSQL, MySQL, SQLite, and warehouse mirrors with schema discovery and live queries.",
+    "status": "Live connection ready"
+  },
+  {
+    "title": "Spreadsheet Feeds",
+    "detail": "Excel workbooks, CSV drops, and governed analyst packs mapped into reusable workbook templates.",
+    "status": "Auto-refresh mappings"
+  },
+  {
+    "title": "Large-Scale Data Systems",
+    "detail": "Lakehouse extracts, event streams, and staged data products prepared for incremental refresh workflows.",
+    "status": "Incremental sync enabled"
+  }
+]

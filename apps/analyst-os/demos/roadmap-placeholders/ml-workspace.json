@@ -1,0 +1,10 @@
+{
+  "tagline": "From AutoML to full manual control, in one workspace.",
+  "description": "Classification, regression, forecasting, clustering, and anomaly-detection workflows with explainability and drift monitoring built in.",
+  "capabilities": [
+    "AutoML and manual modeling with hyperparameter tuning",
+    "Feature importance and SHAP explanations",
+    "Bias, fairness, and drift analysis",
+    "Model registry, deployment, and monitoring"
+  ]
+}

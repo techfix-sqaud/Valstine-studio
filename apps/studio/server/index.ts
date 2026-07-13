@@ -8,6 +8,7 @@ import { Database as BunDatabase } from "bun:sqlite";
 import { encrypt, decrypt } from "../shared/db-core/crypto.js";
 import { validateIdentifier } from "../shared/db-core/sql-utils.js";
 import { diffSnapshots } from "../shared/db-core/diff.js";
+import { aggregateUsageAnalytics } from "../shared/db-core/usage-analytics.js";
 import { createSqliteAdapter } from "../shared/db-core/adapters/sqlite.js";
 import { createRegistry, getAdapter } from "../shared/db-core/registry.js";
 import type { ConnectionPayload, DBType, DbHandle } from "../shared/db-core/types.js";
@@ -937,6 +938,14 @@ Bun.serve({
           appDb.run("DELETE FROM query_history WHERE id = ?", [id]);
         }
         return respond({ ok: true });
+      }
+
+      // GET /api/app/analytics/usage — aggregated query_history rollup for the Usage Dashboard
+      if (req.method === "GET" && url.pathname === "/api/app/analytics/usage") {
+        const rows = appDb.prepare(
+          "SELECT connection_id, connection_name, executed_at, execution_time, status FROM query_history ORDER BY executed_at DESC LIMIT 2000"
+        ).all() as any[];
+        return respond(aggregateUsageAnalytics(rows));
       }
 
       // ─── API Requests (ApiTester persistence — replaces localStorage) ───

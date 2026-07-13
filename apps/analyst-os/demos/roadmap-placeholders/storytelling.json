@@ -1,0 +1,10 @@
+{
+  "tagline": "Executive-ready reports, generated automatically.",
+  "description": "Turns an analysis into a stakeholder-ready report with KPIs, key drivers, recommendations, and methodology — no manual slide-building.",
+  "capabilities": [
+    "Auto-generated executive summary and KPI section",
+    "Key drivers and recommendations with confidence levels",
+    "Methodology and limitations appendix",
+    "Presentation-quality formatting for export"
+  ]
+}

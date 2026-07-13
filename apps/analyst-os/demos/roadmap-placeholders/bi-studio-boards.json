@@ -1,0 +1,14 @@
+[
+  {
+    "title": "Executive Pulse Board",
+    "detail": "Cross-filtered KPIs, trend lines, and region selectors wired to the live warehouse result set."
+  },
+  {
+    "title": "Ops Drilldown Canvas",
+    "detail": "A Tableau-style canvas with metric shelves, comparison panels, and anomaly callouts for investigators."
+  },
+  {
+    "title": "Story Mode Review",
+    "detail": "Package charts, narrative annotations, and action flags into a stakeholder-ready walkthrough."
+  }
+]

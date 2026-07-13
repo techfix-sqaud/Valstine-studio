@@ -18,14 +18,12 @@ import {
   Command,
   Database,
   Download,
-  Moon,
   PanelsTopLeft,
   Play,
   Plus,
   Search,
   Sparkles,
   SplitSquareVertical,
-  Sun,
   TerminalSquare,
   WandSparkles,
   X,
@@ -45,27 +43,26 @@ import * as api from "@valstine/core/lib/api";
 import { BIStudioPanel } from "./BIStudioPanel";
 import type { DBConnection, QueryResult } from "@valstine/core/lib/mock-data";
 import { useAppStore } from "@valstine/core/store/app-store";
-import { THEME_OPTIONS, isDarkTheme, applyThemeClass } from "@valstine/core/lib/themes";
-import { ThemeMenu } from "@valstine/ui/components/theme-menu";
-import {
-  analystActivities,
-  analystTabs,
-  assistantMessages,
-  biStudioBoards,
-  dataSourceConnectors,
-  excelTemplateLibrary,
-  migrationChecklist,
-  notebookHighlights,
-  platformBadges,
-  templateWorkflowChecklist,
-  visualizationLibrary,
-  visualizationCards,
-  type AnalystActivityId,
-} from "./analyst-os-data";
+import { isDarkTheme, applyThemeClass } from "@valstine/core/lib/themes";
+import { PILLARS, type WorkbenchPillarId } from "../../lib/pillars";
+import { AnalystTitleBar } from "../shell/AnalystTitleBar";
+import { AnalystActivityBar } from "../shell/AnalystActivityBar";
+import { AnalystTabBar } from "../shell/AnalystTabBar";
+import { RoadmapOverview } from "../shell/RoadmapOverview";
+import assistantMessages from "../../../demos/roadmap-placeholders/assistant-messages.json";
+import biStudioBoards from "../../../demos/roadmap-placeholders/bi-studio-boards.json";
+import dataSourceConnectors from "../../../demos/roadmap-placeholders/data-source-connectors.json";
+import excelTemplateLibrary from "../../../demos/roadmap-placeholders/excel-template-library.json";
+import migrationChecklist from "../../../demos/roadmap-placeholders/migration-checklist.json";
+import notebookHighlights from "../../../demos/roadmap-placeholders/notebook-highlights.json";
+import platformBadges from "../../../demos/roadmap-placeholders/platform-badges.json";
+import templateWorkflowChecklist from "../../../demos/roadmap-placeholders/template-workflow-checklist.json";
+import visualizationLibrary from "../../../demos/roadmap-placeholders/visualization-library.json";
+import visualizationCards from "../../../demos/roadmap-placeholders/visualization-cards.json";
 import { ValstineUsageDashboard } from "./ValstineUsageDashboard";
 
 const sidebarTitles: Record<
-  AnalystActivityId,
+  WorkbenchPillarId,
   { eyebrow: string; heading: string; summary: string }
 > = {
   explorer: {
@@ -351,7 +348,7 @@ const createNotebookDraft = (sequence: number): NotebookWorkspaceTab => ({
 
 const countLines = (content: string) => content.split("\n").length;
 
-const resolveActivityForTab = (tab: WorkspaceTab): AnalystActivityId => {
+const resolveActivityForTab = (tab: WorkspaceTab): WorkbenchPillarId => {
   if (tab.kind === "notebook") return "notebook";
   if (tab.kind === "dashboard") return "explorer";
   if (tab.kind === "bistudio") return "viz";
@@ -541,16 +538,24 @@ export function ValstineAnalystOSWorkbench() {
     setActiveConnection,
     connectConnection,
     openConnectionDialog,
+    initApp,
   } = useAppStore();
+
+  // Restores persisted theme/connections/settings from the server on mount —
+  // without this, setTheme() still saves correctly but nothing ever loads it
+  // back, so the theme (and saved connections) silently reset on every reload.
+  useEffect(() => {
+    initApp();
+  }, []);
   const [activeActivity, setActiveActivity] =
-    useState<AnalystActivityId>("explorer");
+    useState<WorkbenchPillarId>("explorer");
+  const [showRoadmap, setShowRoadmap] = useState(false);
   const [workspaceTabs, setWorkspaceTabs] = useState(initialWorkspaceTabs);
   const [activeTabId, setActiveTabId] = useState(initialWorkspaceTabs[0].id);
   const [activePanelTab, setActivePanelTab] = useState<PanelTab>("results");
   const [leftPanelOpen, setLeftPanelOpen] = useState(true);
   const [rightPanelOpen, setRightPanelOpen] = useState(false);
   const [bottomPanelOpen, setBottomPanelOpen] = useState(false);
-  const [openChromeMenu, setOpenChromeMenu] = useState<string | null>(null);
   const [splitView, setSplitView] = useState(true);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [selectedExplorerItem, setSelectedExplorerItem] = useState(
@@ -675,30 +680,44 @@ export function ValstineAnalystOSWorkbench() {
   }, [activeConnection]);
 
   const themeVars = useMemo<CSSProperties>(() => {
-    // light / dark / black(space gray) picker — accent hue stays blue in black mode.
-    // Any non-dark theme (incl. new light variants) resolves to light, not dark.
-    const pick = (light: string, dark: string, black: string) =>
-      theme === "black" ? black : !isDarkTheme(theme) ? light : dark;
+    // light / dark / black(space gray) / light-modern picker — accent hue
+    // stays blue in black mode. `lightModern` defaults to the `light` value
+    // when omitted (used for the brand-* vars, which power the fixed-blue
+    // hero banner shared by both light themes by design); pass it explicitly
+    // for chrome/panel/text vars so "Light Modern" actually reads as neutral
+    // gray instead of silently falling back to the blue-tinted default Light
+    // palette (that collapse was the reported bug — the two themes rendered
+    // identically because this picker only had light/dark/black branches).
+    const pick = (
+      light: string,
+      dark: string,
+      black: string,
+      lightModern: string = light,
+    ) => {
+      if (theme === "black") return black;
+      if (theme === "light-modern") return lightModern;
+      return !isDarkTheme(theme) ? light : dark;
+    };
     return {
-      "--analyst-bg": pick("#d8e7ff", "#06101f", "#1f1f1f"),
-      "--analyst-chrome": pick("#bfd5fb", "#081427", "#181818"),
-      "--analyst-toolbar": pick("#e9f2ff", "#0a1830", "#1a1a1a"),
-      "--analyst-panel": pick("#f2f7ff", "#0c1a31", "#1a1a1a"),
-      "--analyst-editor": pick("#ffffff", "#091527", "#1f1f1f"),
-      "--analyst-well": pick("#e4efff", "#0d1f39", "#202020"),
-      "--analyst-active": pick("#f8fbff", "#132748", "#242424"),
-      "--analyst-gutter": pick("#d6e4fb", "#081222", "#161616"),
-      "--analyst-tooltip": pick("#ffffff", "#12233d", "#242424"),
-      "--analyst-modal": pick("#ffffff", "#10213b", "#242424"),
-      "--analyst-subtle": pick("rgba(46, 104, 199, 0.10)", "rgba(129,168,255,0.08)", "rgba(255,255,255,0.04)"),
-      "--analyst-border": pick("rgba(39, 84, 158, 0.22)", "rgba(129,168,255,0.18)", "rgba(255,255,255,0.10)"),
-      "--analyst-text": pick("#0f2f5c", "#edf4ff", "#ededed"),
-      "--analyst-muted": pick("#3a6298", "#a5bbd9", "#9a9a9a"),
-      "--analyst-dim": pick("#587daf", "#7690b4", "#6e6e6e"),
-      "--analyst-line": pick("#7f9fc8", "#5c7398", "#5a5a5a"),
-      "--analyst-accent": pick("#225bb3", "#81a8ff", "#5b9dff"),
-      "--analyst-accent-soft": pick("rgba(34, 91, 179, 0.14)", "rgba(129,168,255,0.18)", "rgba(91,157,255,0.16)"),
-      "--analyst-accent-border": pick("rgba(34, 91, 179, 0.30)", "rgba(129,168,255,0.34)", "rgba(91,157,255,0.32)"),
+      "--analyst-bg": pick("#d8e7ff", "#06101f", "#1f1f1f", "#ececec"),
+      "--analyst-chrome": pick("#bfd5fb", "#081427", "#181818", "#e4e4e4"),
+      "--analyst-toolbar": pick("#e9f2ff", "#0a1830", "#1a1a1a", "#f0f0f0"),
+      "--analyst-panel": pick("#f2f7ff", "#0c1a31", "#1a1a1a", "#f5f5f5"),
+      "--analyst-editor": pick("#ffffff", "#091527", "#1f1f1f", "#ffffff"),
+      "--analyst-well": pick("#e4efff", "#0d1f39", "#202020", "#efefef"),
+      "--analyst-active": pick("#f8fbff", "#132748", "#242424", "#fafafa"),
+      "--analyst-gutter": pick("#d6e4fb", "#081222", "#161616", "#e0e0e0"),
+      "--analyst-tooltip": pick("#ffffff", "#12233d", "#242424", "#ffffff"),
+      "--analyst-modal": pick("#ffffff", "#10213b", "#242424", "#ffffff"),
+      "--analyst-subtle": pick("rgba(46, 104, 199, 0.10)", "rgba(129,168,255,0.08)", "rgba(255,255,255,0.04)", "rgba(0,0,0,0.045)"),
+      "--analyst-border": pick("rgba(39, 84, 158, 0.22)", "rgba(129,168,255,0.18)", "rgba(255,255,255,0.10)", "rgba(0,0,0,0.13)"),
+      "--analyst-text": pick("#0f2f5c", "#edf4ff", "#ededed", "#383838"),
+      "--analyst-muted": pick("#3a6298", "#a5bbd9", "#9a9a9a", "#707070"),
+      "--analyst-dim": pick("#587daf", "#7690b4", "#6e6e6e", "#8c8c8c"),
+      "--analyst-line": pick("#7f9fc8", "#5c7398", "#5a5a5a", "#a8a8a8"),
+      "--analyst-accent": pick("#225bb3", "#81a8ff", "#5b9dff", "#0060c2"),
+      "--analyst-accent-soft": pick("rgba(34, 91, 179, 0.14)", "rgba(129,168,255,0.18)", "rgba(91,157,255,0.16)", "rgba(0,96,194,0.10)"),
+      "--analyst-accent-border": pick("rgba(34, 91, 179, 0.30)", "rgba(129,168,255,0.34)", "rgba(91,157,255,0.32)", "rgba(0,96,194,0.28)"),
       "--analyst-brand-surface": pick("#214c91", "#0c1a31", "#242424"),
       "--analyst-brand-elevated": pick("rgba(255,255,255,0.08)", "rgba(129,168,255,0.14)", "rgba(255,255,255,0.08)"),
       "--analyst-brand-border": pick("rgba(255,255,255,0.16)", "rgba(129,168,255,0.22)", "rgba(255,255,255,0.14)"),
@@ -708,14 +727,29 @@ export function ValstineAnalystOSWorkbench() {
     } as CSSProperties;
   }, [theme]);
 
-  const overlayStyle = useMemo<CSSProperties>(
-    () => ({
+  const overlayStyle = useMemo<CSSProperties>(() => {
+    // Decorative glow + grid texture. Branches on the actual theme (not just
+    // isDark) so "Black (Space Gray)" gets a neutral glow instead of the
+    // same blue-tinted glow as "Dark", and "Light Modern" gets a neutral
+    // glow instead of silently reusing "Light"'s blue one.
+    if (theme === "black") {
+      return {
+        backgroundImage:
+          "radial-gradient(circle at top left, rgba(255,255,255,0.05), transparent 28%), radial-gradient(circle at 82% 18%, rgba(255,255,255,0.04), transparent 24%), linear-gradient(rgba(255,255,255,0.018) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.018) 1px, transparent 1px)",
+      };
+    }
+    if (theme === "light-modern") {
+      return {
+        backgroundImage:
+          "radial-gradient(circle at top left, rgba(0,0,0,0.05), transparent 28%), radial-gradient(circle at 82% 18%, rgba(0,0,0,0.04), transparent 24%), linear-gradient(rgba(0,0,0,0.025) 1px, transparent 1px), linear-gradient(90deg, rgba(0,0,0,0.025) 1px, transparent 1px)",
+      };
+    }
+    return {
       backgroundImage: isDark
         ? "radial-gradient(circle at top left, rgba(129,168,255,0.18), transparent 28%), radial-gradient(circle at 82% 18%, rgba(64,124,224,0.16), transparent 24%), linear-gradient(rgba(255,255,255,0.022) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.022) 1px, transparent 1px)"
         : "radial-gradient(circle at top left, rgba(33,88,179,0.20), transparent 28%), radial-gradient(circle at 82% 18%, rgba(102,146,223,0.18), transparent 22%), linear-gradient(rgba(34,91,179,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(34,91,179,0.05) 1px, transparent 1px)",
-    }),
-    [isDark],
-  );
+    };
+  }, [theme, isDark]);
 
   const beforeMount: BeforeMount = (monaco: typeof Monaco) => {
     monaco.editor.defineTheme("analystos-dark", {
@@ -894,8 +928,6 @@ export function ValstineAnalystOSWorkbench() {
     : `${accentBorderClass} ${accentSurfaceClass} ${accentTextClass}`;
   const ghostButtonClass = `whitespace-nowrap rounded-lg border ${borderClass} ${subtleSurfaceClass} px-3 py-2 text-xs ${textMutedClass} transition hover:border-[color:var(--analyst-accent-border)] hover:text-[color:var(--analyst-text)]`;
   const primaryButtonClass = `whitespace-nowrap rounded-lg border ${accentBorderClass} ${accentSurfaceClass} px-3 py-2 text-xs font-medium ${accentTextClass} transition hover:brightness-95`;
-  const chromeMenuButtonClass = `rounded-md px-2 py-1 text-xs ${brandMutedTextClass} transition hover:bg-white/10 hover:text-white`;
-  const chromeIconButtonClass = `rounded-md border ${brandBorderClass} ${brandElevatedSurfaceClass} p-2 ${brandMutedTextClass} transition hover:border-white/20 hover:text-white`;
 
   const appendLog = (entry: string) => {
     setLogEntries((current) => {
@@ -1001,6 +1033,20 @@ export function ValstineAnalystOSWorkbench() {
         `09:19:${String((logEntries.length + 1) % 60).padStart(2, "0")} Executed ${sourceLabel} on ${connection.name} in ${result.executionTime} ms`,
       );
 
+      api
+        .appAddHistoryEntry({
+          id: `hist-${Date.now()}`,
+          query: sql.trim(),
+          connectionId: connection.id,
+          connectionName: connection.name,
+          executedAt: new Date().toISOString(),
+          executionTime: result.executionTime,
+          rowCount: result.rowCount,
+          status: result.status,
+          errorMessage: result.message,
+        })
+        .catch(() => {});
+
       return { connection, result };
     } catch (error) {
       const message =
@@ -1019,6 +1065,21 @@ export function ValstineAnalystOSWorkbench() {
       setActivePanelTab("problems");
       setAiStatusLabel("Execution failed");
       setActivityMessage(message);
+
+      api
+        .appAddHistoryEntry({
+          id: `hist-${Date.now()}`,
+          query: sql.trim(),
+          connectionId: connection.id,
+          connectionName: connection.name,
+          executedAt: new Date().toISOString(),
+          executionTime: failureResult.executionTime,
+          rowCount: failureResult.rowCount,
+          status: failureResult.status,
+          errorMessage: failureResult.message,
+        })
+        .catch(() => {});
+
       return null;
     } finally {
       setIsExecuting(false);
@@ -1162,6 +1223,24 @@ export function ValstineAnalystOSWorkbench() {
       setSelectedExplorerItem(nextActive.title);
       setActiveActivity(resolveActivityForTab(nextActive));
     }
+  };
+
+  const reorderWorkspaceTabs = (
+    draggedId: string,
+    targetId: string,
+    before: boolean,
+  ) => {
+    if (draggedId === targetId) return;
+    setWorkspaceTabs((current) => {
+      const tabs = [...current];
+      const fromIdx = tabs.findIndex((tab) => tab.id === draggedId);
+      if (fromIdx === -1) return current;
+      const [dragged] = tabs.splice(fromIdx, 1);
+      const toIdx = tabs.findIndex((tab) => tab.id === targetId);
+      if (toIdx === -1) return current;
+      tabs.splice(before ? toIdx : toIdx + 1, 0, dragged);
+      return tabs;
+    });
   };
 
   const openWorkspaceTab = (title: string) => {
@@ -2342,7 +2421,7 @@ export function ValstineAnalystOSWorkbench() {
     }
 
     if (activeTab.kind === "bistudio") {
-      return <BIStudioPanel queryResult={queryResult} isDark={isDark} />;
+      return <BIStudioPanel queryResult={queryResult} />;
     }
 
     if (activeTab.kind === "dashboard") {
@@ -2496,156 +2575,46 @@ export function ValstineAnalystOSWorkbench() {
         style={overlayStyle}
       />
       <div className="relative flex h-full flex-col backdrop-blur-[1px]">
-        <header
-          className={`border-b ${statusBarBorderClass} ${brandSurfaceClass}`}
-        >
-          <div className="flex min-h-10 items-center gap-3 px-3">
-            <div className="flex min-w-0 items-center gap-2">
-              <div
-                className={`flex h-7 w-7 items-center justify-center rounded-md border ${brandBorderClass} ${brandElevatedSurfaceClass} ${brandTextClass}`}
-              >
-                <Database className="h-3.5 w-3.5" />
-              </div>
-              <div className="truncate text-sm font-medium text-white">
-                Valstine Analyst OS
-              </div>
-              <nav
-                className="hidden items-center gap-0.5 xl:flex"
-                onMouseLeave={() => setOpenChromeMenu(null)}
-              >
-                {chromeMenus.map((menu) => {
-                  const open = openChromeMenu === menu.label;
+        <AnalystTitleBar
+          menus={chromeMenus}
+          connectionLabel={connectedLabel}
+          onOpenPalette={() => setPaletteOpen(true)}
+          rightPanelOpen={rightPanelOpen}
+          onToggleRightPanel={() => setRightPanelOpen((open) => !open)}
+        />
 
-                  return (
-                    <div key={menu.label} className="relative">
-                      <button
-                        type="button"
-                        onMouseDown={() =>
-                          setOpenChromeMenu(open ? null : menu.label)
-                        }
-                        onMouseEnter={() =>
-                          openChromeMenu ? setOpenChromeMenu(menu.label) : null
-                        }
-                        className={`${chromeMenuButtonClass} ${open ? "bg-white/10 text-white" : ""}`}
-                      >
-                        {menu.label}
-                      </button>
+        <div className="flex min-h-0 flex-1 gap-1 overflow-hidden bg-canvas p-1">
+          <AnalystActivityBar
+            activeId={activeActivity}
+            isRoadmapActive={showRoadmap}
+            onSelect={(id) => {
+              setShowRoadmap(false);
+              setActiveActivity(id);
+              setLeftPanelOpen(true);
+            }}
+            onSelectRoadmap={() => setShowRoadmap(true)}
+            theme={theme}
+            onThemeChange={(id) => setTheme(id as any)}
+            sidebarOpen={leftPanelOpen}
+            onToggleSidebar={() => setLeftPanelOpen((open) => !open)}
+          />
 
-                      {open ? (
-                        <div
-                          className={`absolute left-0 top-full z-30 mt-1 min-w-[220px] overflow-hidden rounded-md border ${brandBorderClass} ${brandElevatedSurfaceClass} py-1 shadow-[0_18px_40px_rgba(3,8,20,0.45)] backdrop-blur-xl`}
-                        >
-                          {menu.items.map((item) => (
-                            <button
-                              key={item.label}
-                              type="button"
-                              onClick={() => {
-                                setOpenChromeMenu(null);
-                                item.action();
-                              }}
-                              className={`flex w-full items-center justify-between px-3 py-1.5 text-left text-xs ${brandTextClass} transition hover:bg-white/10`}
-                            >
-                              {item.label}
-                            </button>
-                          ))}
-                        </div>
-                      ) : null}
-                    </div>
-                  );
-                })}
-              </nav>
+          {showRoadmap ? (
+            <div className="min-w-0 flex-1 overflow-hidden rounded-lg border border-panel-border bg-card shadow-sm">
+              <RoadmapOverview />
             </div>
-
-            <button
-              onClick={() => setPaletteOpen(true)}
-              className={`hidden h-8 flex-1 items-center justify-between rounded-md border ${brandBorderClass} ${brandElevatedSurfaceClass} px-3 text-xs ${brandMutedTextClass} transition hover:border-white/20 hover:text-white lg:flex lg:max-w-[360px]`}
-            >
-              <span className="flex items-center gap-2">
-                <Search className="h-3.5 w-3.5" />
-                Search or run command
-              </span>
-              <span className="rounded border border-white/10 px-1.5 py-0.5 text-[10px] text-white/55">
-                ⌘K
-              </span>
-            </button>
-
-            <div className="ml-auto flex items-center gap-1">
-              <button
-                onClick={() => setPaletteOpen(true)}
-                className={`lg:hidden ${chromeIconButtonClass}`}
-                aria-label="Open command palette"
-                title="Search or run command"
-              >
-                <Search className="h-4 w-4" />
-              </button>
-              <ThemeMenu
-                value={theme}
-                options={THEME_OPTIONS}
-                onChange={(id) => setTheme(id as any)}
-                triggerClassName={chromeIconButtonClass}
-                trigger={
-                  isDark ? (
-                    <Moon className="h-4 w-4" />
-                  ) : (
-                    <Sun className="h-4 w-4" />
-                  )
-                }
-              />
-              <button
-                onClick={() => setRightPanelOpen((open) => !open)}
-                className={chromeIconButtonClass}
-                aria-label={
-                  rightPanelOpen ? "Hide assistant" : "Show assistant"
-                }
-                title={rightPanelOpen ? "Hide assistant" : "Show assistant"}
-              >
-                <Sparkles className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-        </header>
-
-        <div className="flex min-h-0 flex-1 overflow-hidden bg-[var(--analyst-bg)]">
-          <aside
-            className={`flex w-[58px] shrink-0 flex-col items-center border-r ${explorerBorderClass} ${explorerRailSurfaceClass} py-3`}
-          >
-            {analystActivities.map((item) => {
-              const active = item.id === activeActivity;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => {
-                    setActiveActivity(item.id);
-                    setLeftPanelOpen(true);
-                  }}
-                  className={[
-                    "group relative mb-2 flex h-11 w-11 items-center justify-center rounded-xl border transition",
-                    active ? railActiveClass : railIdleClass,
-                  ].join(" ")}
-                  title={item.label}
-                  aria-label={item.label}
-                >
-                  <item.icon className="h-4 w-4" />
-                  <span
-                    className={`pointer-events-none absolute left-14 top-1/2 hidden -translate-y-1/2 rounded-md border ${borderClass} ${tooltipSurfaceClass} px-2 py-1 text-[11px] ${textStrongClass} shadow-xl group-hover:block`}
-                  >
-                    {item.label}
-                  </span>
-                </button>
-              );
-            })}
-          </aside>
-
-          <Group orientation="horizontal" className="flex min-w-0 flex-1">
+          ) : (
+          <Group orientation="horizontal" className="flex min-w-0 flex-1 gap-1">
             {leftPanelOpen ? (
               <Panel
                 id="analyst-left-panel"
-                defaultSize="17%"
-                minSize="13%"
+                defaultSize="13%"
+                minSize="10%"
                 maxSize="24%"
+                className="rounded-lg border border-panel-border shadow-sm overflow-hidden"
               >
                 <section
-                  className={`flex h-full min-w-0 flex-col overflow-hidden border-r ${explorerBorderClass} ${explorerSurfaceClass}`}
+                  className={`flex h-full min-w-0 flex-col overflow-hidden ${explorerSurfaceClass}`}
                 >
                   <div className={`border-b ${explorerBorderClass} px-4 py-4`}>
                     <div className="flex items-start justify-between gap-3">
@@ -2694,53 +2663,28 @@ export function ValstineAnalystOSWorkbench() {
             {leftPanelOpen ? <ResizableHandle withHandle /> : null}
 
             <Panel defaultSize="53%" minSize="36%">
-              <Group orientation="vertical" className="h-full min-w-0">
-                <Panel defaultSize="64%" minSize="36%">
+              <Group orientation="vertical" className="h-full min-w-0 gap-1">
+                <Panel
+                  defaultSize="64%"
+                  minSize="36%"
+                  className="rounded-lg border border-panel-border shadow-sm overflow-hidden"
+                >
                   <section
                     className={`flex h-full min-w-0 flex-col overflow-hidden ${editorSurfaceClass}`}
                   >
                     <div className={`border-b ${borderClass}`}>
-                      <div className="flex items-center overflow-auto px-2 pt-2">
-                        {workspaceTabs.map((tab) => {
-                          const active = tab.id === activeTabId;
-                          return (
-                            <button
-                              key={tab.id}
-                              onClick={() => openWorkspaceTab(tab.title)}
-                              className={[
-                                "mr-1 min-w-[220px] rounded-t-xl border px-3 py-2 text-left transition",
-                                active
-                                  ? `${borderClass} ${activeSurfaceClass} ${textStrongClass}`
-                                  : `border-transparent bg-transparent ${textDimClass} hover:bg-[var(--analyst-subtle)] hover:text-[color:var(--analyst-text)]`,
-                              ].join(" ")}
-                            >
-                              <div className="flex items-start justify-between gap-2">
-                                <div className="min-w-0">
-                                  <div className="truncate text-[12px] font-medium">
-                                    {tab.title}
-                                  </div>
-                                  <div
-                                    className={`mt-1 flex items-center gap-2 text-[10px] uppercase tracking-[0.18em] ${textDimClass}`}
-                                  >
-                                    <span>{tab.dialect}</span>
-                                    <span>{tab.status}</span>
-                                  </div>
-                                </div>
-                                <span
-                                  onClick={(event) => {
-                                    event.stopPropagation();
-                                    closeWorkspaceTab(tab.id);
-                                  }}
-                                  className={`rounded-md p-1 ${textDimClass} hover:bg-[var(--analyst-subtle)] hover:text-[color:var(--analyst-text)]`}
-                                  aria-label={`Close ${tab.title}`}
-                                  role="button"
-                                >
-                                  <X className="h-3.5 w-3.5" />
-                                </span>
-                              </div>
-                            </button>
-                          );
-                        })}
+                      <div className="px-1 pt-1">
+                        <AnalystTabBar
+                          tabs={workspaceTabs}
+                          activeTabId={activeTabId}
+                          onSelect={(tabId) => {
+                            const tab = workspaceTabs.find((t) => t.id === tabId);
+                            if (tab) openWorkspaceTab(tab.title);
+                          }}
+                          onClose={closeWorkspaceTab}
+                          onReorder={reorderWorkspaceTabs}
+                          onNew={createQueryTab}
+                        />
                       </div>
 
                       <div
@@ -2880,7 +2824,7 @@ export function ValstineAnalystOSWorkbench() {
                       activeTab.kind !== "dashboard" ? (
                         <div className="grid min-h-0 gap-4 lg:grid-rows-[1fr_1fr]">
                           <div
-                            className={`overflow-auto rounded-2xl border ${accentBorderClass} ${accentSurfaceClass} p-4`}
+                            className={`overflow-auto rounded-2xl border ${borderClass} ${panelSurfaceClass} p-4`}
                           >
                             <div
                               className={`text-[10px] uppercase tracking-[0.24em] ${accentTextClass}`}
@@ -2905,7 +2849,7 @@ export function ValstineAnalystOSWorkbench() {
                           </div>
 
                           <div
-                            className={`overflow-auto rounded-2xl border ${accentBorderClass} ${accentSurfaceClass} p-4`}
+                            className={`overflow-auto rounded-2xl border ${borderClass} ${panelSurfaceClass} p-4`}
                           >
                             <div className="flex items-center justify-between">
                               <div>
@@ -2958,9 +2902,7 @@ export function ValstineAnalystOSWorkbench() {
                                     />
                                     <Bar
                                       dataKey="value"
-                                      fill={
-                                        isDark ? "#81a8ff" : "#225bb3"
-                                      }
+                                      fill="var(--analyst-accent)"
                                       radius={[3, 3, 0, 0]}
                                     />
                                   </BarChart>
@@ -2993,6 +2935,7 @@ export function ValstineAnalystOSWorkbench() {
                     id="analyst-bottom-panel"
                     defaultSize="36%"
                     minSize="18%"
+                    className="rounded-lg border border-panel-border shadow-sm overflow-hidden"
                   >
                     <section
                       className={`flex h-full flex-col overflow-hidden border-t ${borderClass} ${chromeSurfaceClass}`}
@@ -3047,9 +2990,10 @@ export function ValstineAnalystOSWorkbench() {
                 defaultSize="25%"
                 minSize="20%"
                 maxSize="32%"
+                className="rounded-lg border border-panel-border shadow-sm overflow-hidden"
               >
                 <section
-                  className={`flex h-full min-w-0 flex-col overflow-hidden border-l ${borderClass} ${panelSurfaceClass}`}
+                  className={`flex h-full min-w-0 flex-col overflow-hidden ${panelSurfaceClass}`}
                 >
                   <div className={`border-b ${borderClass} px-4 py-4`}>
                     <div className="flex items-center justify-between">
@@ -3161,6 +3105,7 @@ export function ValstineAnalystOSWorkbench() {
               </Panel>
             ) : null}
           </Group>
+          )}
         </div>
 
         {/* ── Bottom status bar ── */}

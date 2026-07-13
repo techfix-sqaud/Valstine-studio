@@ -1,0 +1,18 @@
+[
+  {
+    "title": "Geo Maps",
+    "detail": "Territory, campus, and warehouse overlays with live metric shading and drill targets."
+  },
+  {
+    "title": "Heatmaps",
+    "detail": "Cohort, retention, and anomaly-density heatmaps for high-signal comparisons."
+  },
+  {
+    "title": "Trend Lines",
+    "detail": "Rolling averages, variance bands, and forecast overlays for revenue and usage tracking."
+  },
+  {
+    "title": "KPI Boards",
+    "detail": "Card strips and executive scoreboards with thresholds, deltas, and status color rules."
+  }
+]

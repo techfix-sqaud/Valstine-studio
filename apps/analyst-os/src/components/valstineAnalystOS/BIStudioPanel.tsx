@@ -19,6 +19,7 @@ import {
 } from "recharts";
 import { Plus, Trash2, Zap } from "lucide-react";
 import type { QueryResult } from "@valstine/core/lib/mock-data";
+import { getNumVal, buildChartPoints, type ChartPoint } from "@/lib/chart-utils";
 
 type ChartType = "bar" | "line" | "area" | "scatter" | "pie" | "heatmap" | "kpi";
 
@@ -30,8 +31,6 @@ interface ChartTile {
   yField: string;
   data: ChartPoint[];
 }
-
-type ChartPoint = Record<string, string | number>;
 
 const CHART_TYPES: { id: ChartType; label: string }[] = [
   { id: "bar", label: "Bar" },
@@ -48,22 +47,10 @@ const PIE_COLORS = [
   "#a78bfa", "#22d3ee", "#fbbf24", "#34d399",
 ];
 
-const getNumVal = (v: unknown): number | null => {
-  if (typeof v === "number") return Number.isFinite(v) ? v : null;
-  if (typeof v === "string") {
-    const c = v.replace(/[$,% ]/g, "");
-    const n = Number(c);
-    return Number.isFinite(n) && c !== "" ? n : null;
-  }
-  return null;
-};
-
 export function BIStudioPanel({
   queryResult,
-  isDark,
 }: {
   queryResult: QueryResult | null;
-  isDark: boolean;
 }) {
   const [tiles, setTiles] = useState<ChartTile[]>([]);
   const [activeType, setActiveType] = useState<ChartType>("bar");
@@ -93,38 +80,33 @@ export function BIStudioPanel({
     }
   }, [queryResult]);
 
-  const chartData = useMemo<ChartPoint[]>(() => {
-    if (!queryResult || !xField || !yField) return [];
-    return queryResult.rows.slice(0, 50).map((row) => ({
-      [xField]: String(row[xField] ?? ""),
-      [yField]: getNumVal(row[yField]) ?? 0,
-    }));
-  }, [queryResult, xField, yField]);
+  const chartData = useMemo<ChartPoint[]>(
+    () => buildChartPoints(queryResult, xField, yField),
+    [queryResult, xField, yField],
+  );
 
   const noData = !queryResult || queryResult.rows.length === 0;
 
-  const accent = isDark ? "#81a8ff" : "#225bb3";
-  const bd = isDark ? "rgba(129,168,255,0.18)" : "rgba(39,84,158,0.22)";
-  const bg = isDark ? "#06101f" : "#d8e7ff";
-  const bgEditor = isDark ? "#091527" : "#ffffff";
-  const bgSubtle = isDark ? "rgba(129,168,255,0.08)" : "rgba(46,104,199,0.10)";
-  const bgAccentSoft = isDark
-    ? "rgba(129,168,255,0.14)"
-    : "rgba(34,91,179,0.12)";
-  const bdAccent = isDark
-    ? "rgba(129,168,255,0.34)"
-    : "rgba(34,91,179,0.30)";
-  const text = isDark ? "#edf4ff" : "#0f2f5c";
-  const muted = isDark ? "#a5bbd9" : "#3a6298";
+  // Reads the shared --analyst-* CSS custom properties Workbench.tsx already
+  // computes per-theme (light/dark/black) instead of duplicating a local
+  // two-way light/dark palette — that duplication was the reason "black"
+  // theme still rendered a navy-blue panel background here.
+  const accent = "var(--analyst-accent)";
+  const bd = "var(--analyst-border)";
+  const bg = "var(--analyst-bg)";
+  const bgEditor = "var(--analyst-editor)";
+  const bgSubtle = "var(--analyst-subtle)";
+  const bgAccentSoft = "var(--analyst-accent-soft)";
+  const bdAccent = "var(--analyst-accent-border)";
+  const text = "var(--analyst-text)";
+  const muted = "var(--analyst-muted)";
   const tooltipStyle = {
-    background: isDark ? "#10213b" : "#fff",
-    border: `1px solid ${isDark ? "rgba(129,168,255,0.2)" : "rgba(34,91,179,0.2)"}`,
+    background: "var(--analyst-tooltip)",
+    border: "1px solid var(--analyst-border)",
     borderRadius: 8,
     fontSize: 12,
   };
-  const gridStroke = isDark
-    ? "rgba(129,168,255,0.1)"
-    : "rgba(34,91,179,0.1)";
+  const gridStroke = "var(--analyst-border)";
   const tickStyle = { fill: muted, fontSize: 11 };
 
   const renderBuilderChart = (

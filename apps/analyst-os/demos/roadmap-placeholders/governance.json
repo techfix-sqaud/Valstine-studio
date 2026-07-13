@@ -1,0 +1,10 @@
+{
+  "tagline": "Every transformation, fully auditable.",
+  "description": "Tracks who changed what, when, and why across every dataset, query, and model — so analysis stays trustworthy under scrutiny.",
+  "capabilities": [
+    "Full change history: who, when, why, before and after",
+    "AI prompts and generated code logged alongside results",
+    "Dataset and model version tracking",
+    "Approval workflows for sensitive changes"
+  ]
+}
