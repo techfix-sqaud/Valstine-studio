@@ -2,7 +2,7 @@ import { validateIdentifier } from '../sql-utils.js';
 import { snapshotSchemaGeneric, searchGeneric } from '../generic.js';
 import type {
   ColumnInfo, ConnectionPayload, DbAdapter, DbCapabilities, DbHandle, ExplainResult,
-  FunctionInfo, IndexInfo, NormalizedResult, SchemaIndexInfo, SchemaSnapshot,
+  ForeignKeyInfo, FunctionInfo, IndexInfo, NormalizedResult, SchemaIndexInfo, SchemaSnapshot,
   SearchMatch, TableInfo, TriggerInfo,
 } from '../types.js';
 
@@ -158,6 +158,26 @@ export function createSqliteAdapter(openDb: (filename: string) => DbHandle): DbA
     }
   }
 
+  async function listForeignKeys(c: ConnectionPayload, tableName: string, _schema?: string): Promise<ForeignKeyInfo[]> {
+    try {
+      validateIdentifier(tableName, 'table name');
+      const rows = await getDb(c).raw(`PRAGMA foreign_key_list("${tableName}")`);
+      // SQLite foreign keys have no constraint name — synthesize one from the
+      // table + source column so it stays stable across snapshots for diffing.
+      return (Array.isArray(rows) ? rows : []).map((row: any) => ({
+        name: `fk_${tableName}_${row.from}`,
+        column: row.from,
+        refSchema: 'main',
+        refTable: row.table,
+        refColumn: row.to,
+        onUpdate: row.on_update && row.on_update !== 'NO ACTION' ? row.on_update : undefined,
+        onDelete: row.on_delete && row.on_delete !== 'NO ACTION' ? row.on_delete : undefined,
+      }));
+    } catch {
+      return [];
+    }
+  }
+
   async function listFunctions(_c: ConnectionPayload, _schema?: string): Promise<FunctionInfo[]> {
     return [];
   }
@@ -210,6 +230,7 @@ export function createSqliteAdapter(openDb: (filename: string) => DbHandle): DbA
     getRowCount,
     listIndexes,
     listSchemaIndexes,
+    listForeignKeys,
     listFunctions,
     listTriggers,
     listSequences,

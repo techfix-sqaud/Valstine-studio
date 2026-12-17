@@ -7,6 +7,7 @@ import {
 import { useAppStore } from "@valstine/core/store/app-store";
 import { getActiveEditor } from "@/lib/editor-ref";
 import * as api from "@valstine/core/lib/api";
+import { splitSqlStatements } from "@valstine/core/lib/sql-split";
 import { ExplainModal } from "./ExplainModal";
 import { SavedQueriesModal } from "./SavedQueriesModal";
 import { translateSqlDialect } from "@/lib/sql-formatter";
@@ -340,10 +341,7 @@ export function EditorToolbar() {
   };
 
   // Detect multiple statements in the active tab
-  const statementCount = (activeTab?.content ?? '')
-    .split(';')
-    .map(s => s.trim())
-    .filter(s => s && !/^--/.test(s)).length;
+  const statementCount = splitSqlStatements(activeTab?.content ?? '').length;
 
   const handleFormat = () => {
     getActiveEditor()?.getAction("editor.action.formatDocument")?.run();

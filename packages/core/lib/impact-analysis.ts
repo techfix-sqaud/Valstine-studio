@@ -1,4 +1,5 @@
 import { QueryHistoryEntry } from "../store/app-store";
+import { splitSqlStatements } from "./sql-split";
 
 export type DDLRisk = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
 
@@ -75,7 +76,7 @@ const DDL_PATTERNS: Array<{
 }> = [
   {
     // ALTER TABLE ["schema".]"table" DROP COLUMN [IF EXISTS] "col"
-    re: /^\s*ALTER\s+TABLE\s+(?:"?(\w+)"?\.)?(?:"?(\w+)"?)\s+DROP\s+(?:COLUMN\s+)?(?:IF\s+EXISTS\s+)?(?:"?(\w+)"?)/i,
+    re: /^\s*ALTER\s+TABLE\s+(?:"?(\w+)"?\.)?(?:"?(\w+)"?)\s+DROP\s+(?!CONSTRAINT\b)(?:COLUMN\s+)?(?:IF\s+EXISTS\s+)?(?:"?(\w+)"?)/i,
     extract: m => ({ kind: 'DROP_COLUMN', schema: m[1], table: m[2], column: m[3] }),
   },
   {
@@ -207,7 +208,7 @@ export function analyzeImpact(
   sql: string,
   history: QueryHistoryEntry[],
 ): ImpactReport | null {
-  const statements = sql.split(';').map(s => s.trim()).filter(Boolean);
+  const statements = splitSqlStatements(sql);
 
   for (const stmt of statements) {
     const op = detectDDLOperation(stmt);

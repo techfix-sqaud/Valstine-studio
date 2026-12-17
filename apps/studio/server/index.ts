@@ -20,7 +20,7 @@ const ptyMap = new Map<any, ReturnType<typeof Bun.spawn>>();
 const PTY_WORKER = path.join(import.meta.dir, "pty-worker.cjs");
 
 const isProd = process.env.NODE_ENV === "production";
-const DEFAULT_PORT = isProd ? "8080" : "3001";
+const DEFAULT_PORT = isProd ? "8081" : "3001";
 
 // SERVER_PORT takes precedence so local dev can pin the API to 3001 even when
 // PORT is set by a hosting platform. Production defaults to 8080 for PaaS

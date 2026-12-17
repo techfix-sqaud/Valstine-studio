@@ -3,7 +3,7 @@ import { validateIdentifier } from '../sql-utils.js';
 import { snapshotSchemaGeneric, searchGeneric } from '../generic.js';
 import type {
   ColumnInfo, ConnectionPayload, DbAdapter, DbCapabilities, ExplainResult,
-  FunctionInfo, IndexInfo, NormalizedResult, SchemaIndexInfo, SchemaSnapshot,
+  ForeignKeyInfo, FunctionInfo, IndexInfo, NormalizedResult, SchemaIndexInfo, SchemaSnapshot,
   SearchMatch, TableInfo, TriggerInfo,
 } from '../types.js';
 
@@ -76,12 +76,50 @@ async function disconnect(c: ConnectionPayload): Promise<void> {
   destroyDb(c);
 }
 
+// Postgres reports error positions as a 1-based character offset into the
+// submitted text; turn that into a line number so multi-statement scripts are debuggable.
+function withErrorLocation(err: any, query: string): Error {
+  const pos = Number(err?.position);
+  if (!pos || !(err instanceof Error)) return err;
+  const before = query.slice(0, pos - 1);
+  const line = before.split('\n').length;
+  const lineText = query.split('\n')[line - 1]?.trim() ?? '';
+  err.message = `${err.message} (line ${line}: ${lineText.slice(0, 120)})`;
+  return err;
+}
+
 async function execute(c: ConnectionPayload, query: string): Promise<NormalizedResult> {
-  const result = await getDb(c).raw(query);
-  const pgResult = Array.isArray(result) ? result[0] : result;
-  const rows: Record<string, unknown>[] = pgResult.rows ?? [];
-  const columns: string[] = pgResult.fields?.map((f: any) => f.name) ?? [];
-  if (rows.length === 0 && pgResult.command) {
+  // Run user SQL on the raw pg connection instead of knex.raw: knex's pg client
+  // rewrites every `?` into `$n` — even inside string literals, regexes and JSONB
+  // operators — which silently corrupts scripts. With no parameters, pg uses the
+  // simple query protocol, so multi-statement scripts (incl. $$-quoted bodies)
+  // run as-is and atomically unless the script manages its own transactions.
+  const db = getDb(c);
+  const conn = await (db.client as any).acquireConnection();
+  let result: any;
+  try {
+    result = await conn.query(query);
+  } catch (err) {
+    throw withErrorLocation(err, query);
+  } finally {
+    await (db.client as any).releaseConnection(conn);
+  }
+
+  const results: any[] = Array.isArray(result) ? result : [result];
+  // Show the last statement that returned rows (e.g. a trailing SELECT), else the last one.
+  const pgResult = [...results].reverse().find((r) => r.fields?.length) ?? results[results.length - 1];
+  const rows: Record<string, unknown>[] = pgResult?.rows ?? [];
+  const columns: string[] = pgResult?.fields?.map((f: any) => f.name) ?? [];
+  if (rows.length === 0 && pgResult?.command) {
+    if (results.length > 1 && !pgResult.fields?.length) {
+      return {
+        columns: ['#', 'command', 'rows affected'],
+        rows: results.map((r, i) => ({ '#': i + 1, command: r.command ?? '', 'rows affected': r.rowCount ?? 0 })),
+        rowCount: results.length,
+        status: 'success',
+        message: `${results.length} statements completed successfully`,
+      };
+    }
     return {
       columns: ['result'],
       rows: [{ result: `${pgResult.command} — ${pgResult.rowCount ?? 0} row(s) affected` }],
@@ -192,6 +230,41 @@ async function listSchemaIndexes(c: ConnectionPayload, schema?: string): Promise
        ORDER BY t.relname, i.relname`, [s],
     );
     return (r.rows ?? []).map((row: any) => ({ name: row.name, tableName: row.table_name, unique: row.is_unique === true, columns: row.columns ?? '' }));
+  } catch {
+    return [];
+  }
+}
+
+async function listForeignKeys(c: ConnectionPayload, tableName: string, schema?: string): Promise<ForeignKeyInfo[]> {
+  try {
+    const s = schema || 'public';
+    const r = await getDb(c).raw(
+      `SELECT con.conname AS name, att.attname AS column_name,
+        ns2.nspname AS ref_schema, cl2.relname AS ref_table, att2.attname AS ref_column,
+        CASE con.confupdtype WHEN 'a' THEN 'NO ACTION' WHEN 'r' THEN 'RESTRICT' WHEN 'c' THEN 'CASCADE' WHEN 'n' THEN 'SET NULL' WHEN 'd' THEN 'SET DEFAULT' END AS on_update,
+        CASE con.confdeltype WHEN 'a' THEN 'NO ACTION' WHEN 'r' THEN 'RESTRICT' WHEN 'c' THEN 'CASCADE' WHEN 'n' THEN 'SET NULL' WHEN 'd' THEN 'SET DEFAULT' END AS on_delete
+       FROM pg_constraint con
+       JOIN pg_class cl ON cl.oid = con.conrelid
+       JOIN pg_namespace ns ON ns.oid = cl.relnamespace
+       JOIN pg_class cl2 ON cl2.oid = con.confrelid
+       JOIN pg_namespace ns2 ON ns2.oid = cl2.relnamespace
+       JOIN LATERAL unnest(con.conkey) WITH ORDINALITY AS u(attnum, ord) ON true
+       JOIN pg_attribute att ON att.attrelid = con.conrelid AND att.attnum = u.attnum
+       JOIN LATERAL unnest(con.confkey) WITH ORDINALITY AS u2(attnum, ord) ON u2.ord = u.ord
+       JOIN pg_attribute att2 ON att2.attrelid = con.confrelid AND att2.attnum = u2.attnum
+       WHERE con.contype = 'f' AND cl.relname = ? AND ns.nspname = ?
+       ORDER BY con.conname, u.ord`,
+      [tableName, s],
+    );
+    return (r.rows ?? []).map((row: any) => ({
+      name: row.name,
+      column: row.column_name,
+      refSchema: row.ref_schema,
+      refTable: row.ref_table,
+      refColumn: row.ref_column,
+      onUpdate: row.on_update ?? undefined,
+      onDelete: row.on_delete ?? undefined,
+    }));
   } catch {
     return [];
   }
@@ -309,6 +382,7 @@ export const postgresAdapter: DbAdapter = {
   getRowCount,
   listIndexes,
   listSchemaIndexes,
+  listForeignKeys,
   listFunctions,
   listTriggers,
   listSequences,

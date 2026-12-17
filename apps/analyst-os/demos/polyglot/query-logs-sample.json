@@ -1,0 +1,11 @@
+[
+  "09:41:02  SQL block \"Cohort growth\" started against Snowflake analytics warehouse",
+  "09:41:02  Compiling query against analytics.student_sessions",
+  "09:41:02  Rows scanned: 182,340 — bytes scanned: 14.2 MB",
+  "09:41:03  SQL block \"Cohort growth\" completed in 214ms, 6 rows returned",
+  "09:41:05  Python block \"Profile cohort growth\" started, reading blk-sql-1",
+  "09:41:05  Computed per-column stats for 2 columns",
+  "09:41:06  Python block \"Profile cohort growth\" completed in 96ms",
+  "09:41:08  Visual canvas block \"Active learners trend\" rendered from blk-sql-1",
+  "09:41:20  Kernel memory check: 1.2 GB / 16 GB in use"
+]

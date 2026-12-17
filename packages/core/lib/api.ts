@@ -244,10 +244,16 @@ export async function createSchema(conn: DBConnection, name: string): Promise<{ 
 // ─── Schema comparison ───
 
 export interface SchemaDiffEntry {
-  type: 'table_added' | 'table_removed' | 'column_added' | 'column_removed' | 'column_changed';
+  type:
+    | 'table_added' | 'table_removed'
+    | 'column_added' | 'column_removed' | 'column_changed'
+    | 'fk_added' | 'fk_removed'
+    | 'index_added' | 'index_removed';
   schema: string;
   table: string;
   column?: string;
+  // Constraint/index name — set for fk_* and index_* entries.
+  name?: string;
   details?: string;
   migrationUp?: string;
   migrationDown?: string;

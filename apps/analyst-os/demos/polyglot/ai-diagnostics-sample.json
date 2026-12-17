@@ -1,0 +1,26 @@
+[
+  {
+    "id": "diag-1",
+    "severity": "warning",
+    "title": "Query optimization suggestion",
+    "body": "Add a cluster key on analytics.student_sessions.created_at to reduce bytes scanned by an estimated 45% on the cohort_growth block."
+  },
+  {
+    "id": "diag-2",
+    "severity": "info",
+    "title": "Materialization candidate",
+    "body": "The cohort_growth model is re-computed by 3 downstream blocks. Consider materializing it as a table to cut redundant compute."
+  },
+  {
+    "id": "diag-3",
+    "severity": "critical",
+    "title": "Null spike detected",
+    "body": "duration_minutes on analytics.student_sessions jumped from 2% null to 18% null in the last 24 hours — check the upstream ingestion job."
+  },
+  {
+    "id": "diag-4",
+    "severity": "info",
+    "title": "Schema drift",
+    "body": "A new column campus_region was added to analytics.campuses since this notebook's last run. The data dictionary has been refreshed."
+  }
+]

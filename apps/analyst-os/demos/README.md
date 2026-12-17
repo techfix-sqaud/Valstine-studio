@@ -17,6 +17,18 @@ consumption modes — know which one you're touching before adding to it:
   "Data Science OS" pillars (AI Copilot, ML Workspace, Governance, etc.).
   Loaded only when a user clicks a roadmap nav item, via
   `src/lib/roadmap-content.ts`.
+- `polyglot/` — fixture data for the live "Polyglot Notebook" pillar
+  (`schema-browser-sample.json`, `sql-results-sample.json`,
+  `lineage-sample.json`, `ai-diagnostics-sample.json`,
+  `data-dictionary-sample.json`, `query-logs-sample.json`,
+  `starter-workspace.json`). Loaded exclusively by
+  `src/lib/polyglot/mock-provider.ts` — the mock implementation of the
+  `PolyglotDataProvider` interface — never imported directly by any
+  component. `starter-workspace.json` is also the canned notebook the
+  command-palette "Open Sample Polyglot Workspace" action loads. Swapping in
+  a real backend later means implementing `PolyglotDataProvider` against a
+  live API and pointing `use-polyglot-provider.ts` at it; this folder simply
+  stops being imported at that point.
 
 ## 2. Dev/test-only fixtures
 

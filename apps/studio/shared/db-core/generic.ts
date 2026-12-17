@@ -4,7 +4,7 @@ import type { ColumnInfo, ConnectionPayload, DbAdapter, SchemaSnapshot, SearchMa
 // listSchemas/listTables/listColumns, which each adapter already implements.
 export async function snapshotSchemaGeneric(
   c: ConnectionPayload,
-  adapter: Pick<DbAdapter, 'listSchemas' | 'listTables' | 'listColumns'>,
+  adapter: Pick<DbAdapter, 'listSchemas' | 'listTables' | 'listColumns' | 'listForeignKeys' | 'listIndexes'>,
   onlySchema?: string,
 ): Promise<SchemaSnapshot> {
   const schemas = onlySchema ? [onlySchema] : await adapter.listSchemas(c);
@@ -13,8 +13,12 @@ export async function snapshotSchemaGeneric(
     const tbls = await adapter.listTables(c, schema);
     for (const t of tbls) {
       if (t.type !== 'table') continue;
-      const cols = await adapter.listColumns(c, t.name, schema);
-      tables.push({ schema, name: t.name, columns: cols });
+      const [cols, foreignKeys, indexes] = await Promise.all([
+        adapter.listColumns(c, t.name, schema),
+        adapter.listForeignKeys(c, t.name, schema),
+        adapter.listIndexes(c, t.name, schema),
+      ]);
+      tables.push({ schema, name: t.name, columns: cols, foreignKeys, indexes });
     }
   }
   return { database: c.database, tables };

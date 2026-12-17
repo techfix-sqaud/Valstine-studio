@@ -4,7 +4,7 @@ import { getFirestore, type Firestore } from 'firebase-admin/firestore';
 import { snapshotSchemaGeneric, searchGeneric } from '../generic.js';
 import type {
   ColumnInfo, ConnectionPayload, DbAdapter, DbCapabilities, ExplainResult,
-  FunctionInfo, IndexInfo, NormalizedResult, SchemaIndexInfo, SchemaSnapshot,
+  ForeignKeyInfo, FunctionInfo, IndexInfo, NormalizedResult, SchemaIndexInfo, SchemaSnapshot,
   SearchMatch, TableInfo, TriggerInfo,
 } from '../types.js';
 
@@ -155,6 +155,10 @@ async function listSchemaIndexes(_c: ConnectionPayload, _schema?: string): Promi
   return [];
 }
 
+async function listForeignKeys(_c: ConnectionPayload, _tableName: string, _schema?: string): Promise<ForeignKeyInfo[]> {
+  return [];
+}
+
 async function listFunctions(_c: ConnectionPayload, _schema?: string): Promise<FunctionInfo[]> {
   return [];
 }
@@ -230,6 +234,7 @@ export const firebaseAdapter: DbAdapter = {
   getRowCount,
   listIndexes,
   listSchemaIndexes,
+  listForeignKeys,
   listFunctions,
   listTriggers,
   listSequences,

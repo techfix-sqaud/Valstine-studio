@@ -32,7 +32,8 @@ export interface RecycleBinEntry {
 // ── Cheap pre-check ──────────────────────────────────────────────────────────
 // Skip the AI call for read-only queries to avoid token waste and latency.
 
-const MUTATION_RE = /\b(DROP|DELETE|TRUNCATE|ALTER\s+TABLE|UPDATE)\b/i;
+// `ON DELETE` / `ON UPDATE` are foreign-key actions in CREATE TABLE, not mutations.
+const MUTATION_RE = /\b(DROP|TRUNCATE|ALTER\s+TABLE)\b|(?<!\bON\s+)\b(DELETE|UPDATE)\b/i;
 
 export function isLikelyDestructive(sql: string): boolean {
   return MUTATION_RE.test(sql);

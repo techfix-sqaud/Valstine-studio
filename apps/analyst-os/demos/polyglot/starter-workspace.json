@@ -1,0 +1,24 @@
+{
+  "blocks": [
+    {
+      "id": "blk-sql-1",
+      "kind": "sql",
+      "title": "Cohort growth",
+      "sql": "SELECT\n  cohort_month,\n  COUNT(DISTINCT learner_id) AS active_learners\nFROM analytics.student_sessions\nGROUP BY 1\nORDER BY 1;"
+    },
+    {
+      "id": "blk-py-1",
+      "kind": "python",
+      "title": "Profile cohort growth",
+      "code": "import pandas as pd\n\ndf = notebook.read(\"blk-sql-1\")\ndf.describe()",
+      "sourceBlockId": "blk-sql-1"
+    },
+    {
+      "id": "blk-visual-1",
+      "kind": "visual",
+      "title": "Active learners trend",
+      "sourceBlockId": "blk-sql-1",
+      "chartType": "line"
+    }
+  ]
+}

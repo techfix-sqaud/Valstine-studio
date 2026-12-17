@@ -1,3 +1,5 @@
+import { splitSqlStatements } from './sql-split';
+
 export type DestructiveOpType = 'delete' | 'update' | 'truncate' | 'drop-table' | 'drop-database' | 'drop-schema' | 'drop-column' | 'drop-view' | 'drop-index';
 
 export interface DestructiveOp {
@@ -24,7 +26,7 @@ function normalise(sql: string) {
  */
 export function detectDestructiveOperation(sql: string): DestructiveOp | null {
   // Work only on the first statement (up to the first semicolon)
-  const first = normalise(sql.split(';')[0]);
+  const first = normalise(splitSqlStatements(sql)[0] ?? '');
 
   // ─── DELETE ────────────────────────────────────────────────────────────────
   const delMatch = first.match(/^DELETE\s+FROM\s+([\w."[\]`]+)(.*)/i);
@@ -123,7 +125,7 @@ export function detectDestructiveOperation(sql: string): DestructiveOp | null {
   }
 
   // ─── ALTER TABLE … DROP COLUMN ─────────────────────────────────────────────
-  const dropColMatch = first.match(/^ALTER\s+TABLE\s+([\w."[\]`]+)\s+DROP\s+(?:COLUMN\s+)?(\w+)/i);
+  const dropColMatch = first.match(/^ALTER\s+TABLE\s+([\w."[\]`]+)\s+DROP\s+(?!CONSTRAINT\b)(?:COLUMN\s+)?(?:IF\s+EXISTS\s+)?(\w+)/i);
   if (dropColMatch) {
     return {
       type: 'drop-column',

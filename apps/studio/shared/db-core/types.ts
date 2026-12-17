@@ -81,6 +81,16 @@ export interface IndexInfo {
   columns: string;
 }
 
+export interface ForeignKeyInfo {
+  name: string;
+  column: string;
+  refSchema: string;
+  refTable: string;
+  refColumn: string;
+  onDelete?: string;
+  onUpdate?: string;
+}
+
 export interface SchemaIndexInfo {
   name: string;
   tableName: string;
@@ -108,14 +118,22 @@ export interface SchemaSnapshot {
     schema: string;
     name: string;
     columns: ColumnInfo[];
+    foreignKeys: ForeignKeyInfo[];
+    indexes: IndexInfo[];
   }[];
 }
 
 export interface SchemaDiffEntry {
-  type: 'table_added' | 'table_removed' | 'column_added' | 'column_removed' | 'column_changed';
+  type:
+    | 'table_added' | 'table_removed'
+    | 'column_added' | 'column_removed' | 'column_changed'
+    | 'fk_added' | 'fk_removed'
+    | 'index_added' | 'index_removed';
   schema: string;
   table: string;
   column?: string;
+  // Constraint/index name — set for fk_* and index_* entries.
+  name?: string;
   details?: string;
   migrationUp?: string;
   migrationDown?: string;
@@ -156,6 +174,7 @@ export interface DbAdapter {
   getRowCount(c: ConnectionPayload, table: string, schema?: string): Promise<number>;
   listIndexes(c: ConnectionPayload, table: string, schema?: string): Promise<IndexInfo[]>;
   listSchemaIndexes(c: ConnectionPayload, schema?: string): Promise<SchemaIndexInfo[]>;
+  listForeignKeys(c: ConnectionPayload, table: string, schema?: string): Promise<ForeignKeyInfo[]>;
   listFunctions(c: ConnectionPayload, schema?: string): Promise<FunctionInfo[]>;
   listTriggers(c: ConnectionPayload, schema?: string): Promise<TriggerInfo[]>;
   listSequences(c: ConnectionPayload, schema?: string): Promise<string[]>;

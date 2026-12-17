@@ -1,0 +1,19 @@
+[
+  { "table": "analytics.student_sessions", "column": "session_id", "type": "UUID", "description": "Primary key for a single learner session." },
+  { "table": "analytics.student_sessions", "column": "learner_id", "type": "UUID", "description": "Foreign key to analytics.learners." },
+  { "table": "analytics.student_sessions", "column": "campus_id", "type": "INTEGER", "description": "Foreign key to analytics.campuses." },
+  { "table": "analytics.student_sessions", "column": "cohort_month", "type": "DATE", "description": "Calendar month bucket used for cohort retention analysis." },
+  { "table": "analytics.student_sessions", "column": "duration_minutes", "type": "DECIMAL(10,2)", "description": "Session length in minutes; null when a session did not complete." },
+  { "table": "analytics.student_sessions", "column": "completed", "type": "BOOLEAN", "description": "True when the learner reached the session's final checkpoint." },
+  { "table": "analytics.learners", "column": "learner_id", "type": "UUID", "description": "Primary key for a learner." },
+  { "table": "analytics.learners", "column": "full_name", "type": "VARCHAR(255)", "description": "Learner's display name." },
+  { "table": "analytics.learners", "column": "email", "type": "VARCHAR(255)", "description": "Learner's contact email, used for enrollment notifications." },
+  { "table": "analytics.learners", "column": "enrolled_at", "type": "TIMESTAMPTZ", "description": "Timestamp the learner completed enrollment." },
+  { "table": "analytics.campuses", "column": "campus_id", "type": "INTEGER", "description": "Primary key for a physical or virtual campus." },
+  { "table": "analytics.campuses", "column": "campus_name", "type": "VARCHAR(120)", "description": "Human-readable campus name shown in dashboards." },
+  { "table": "analytics.campuses", "column": "region", "type": "VARCHAR(60)", "description": "Geographic region grouping used for regional rollups." },
+  { "table": "raw.demo_orders", "column": "id", "type": "INTEGER", "description": "Primary key for a raw order record." },
+  { "table": "raw.demo_orders", "column": "region", "type": "TEXT", "description": "Sales region the order was placed in." },
+  { "table": "raw.demo_orders", "column": "amount", "type": "DECIMAL(10,2)", "description": "Order total in USD." },
+  { "table": "raw.demo_orders", "column": "ordered_at", "type": "DATE", "description": "Date the order was placed." }
+]

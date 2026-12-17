@@ -21,6 +21,7 @@ import {
   ShieldCheck,
   BrainCircuit,
   Store,
+  Workflow,
   type LucideIcon,
 } from "lucide-react";
 
@@ -48,7 +49,8 @@ export type PillarId =
   | "collaboration"
   | "governance"
   | "ai-memory"
-  | "marketplace";
+  | "marketplace"
+  | "polyglot";
 
 export interface Pillar {
   id: PillarId;
@@ -74,7 +76,8 @@ export type WorkbenchPillarId =
   | "templates"
   | "migrations"
   | "notebook"
-  | "settings";
+  | "settings"
+  | "polyglot";
 
 /**
  * The current bespoke workbench rail (explorer/sql/runner/tables/ai/viz/
@@ -95,6 +98,7 @@ export const PILLARS: Pillar[] = [
   { id: "migrations", label: "Migrations", icon: Waypoints, status: "live" },
   { id: "notebook", label: "Notebook", icon: NotebookTabs, status: "live" },
   { id: "settings", label: "Settings", icon: Settings2, status: "live" },
+  { id: "polyglot", label: "Polyglot Notebook", icon: Workflow, status: "live" },
 
   { id: "ai-copilot", label: "AI Copilot", icon: Sparkles, status: "roadmap" },
   { id: "dataset-profile", label: "Smart Dataset Profile", icon: Microscope, status: "roadmap" },

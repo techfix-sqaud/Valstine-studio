@@ -1,0 +1,52 @@
+[
+  {
+    "name": "student_sessions",
+    "schema": "analytics",
+    "rowCount": 182340,
+    "freshness": "Updated 3m ago",
+    "columns": [
+      { "name": "session_id", "type": "UUID", "nullable": false, "primaryKey": true },
+      { "name": "learner_id", "type": "UUID", "nullable": false, "primaryKey": false },
+      { "name": "campus_id", "type": "INTEGER", "nullable": false, "primaryKey": false },
+      { "name": "cohort_month", "type": "DATE", "nullable": false, "primaryKey": false },
+      { "name": "duration_minutes", "type": "DECIMAL(10,2)", "nullable": true, "primaryKey": false },
+      { "name": "completed", "type": "BOOLEAN", "nullable": false, "primaryKey": false }
+    ]
+  },
+  {
+    "name": "learners",
+    "schema": "analytics",
+    "rowCount": 45210,
+    "freshness": "Updated 12m ago",
+    "columns": [
+      { "name": "learner_id", "type": "UUID", "nullable": false, "primaryKey": true },
+      { "name": "full_name", "type": "VARCHAR(255)", "nullable": false, "primaryKey": false },
+      { "name": "email", "type": "VARCHAR(255)", "nullable": false, "primaryKey": false },
+      { "name": "campus_id", "type": "INTEGER", "nullable": false, "primaryKey": false },
+      { "name": "enrolled_at", "type": "TIMESTAMPTZ", "nullable": false, "primaryKey": false }
+    ]
+  },
+  {
+    "name": "campuses",
+    "schema": "analytics",
+    "rowCount": 38,
+    "freshness": "Updated 1h ago",
+    "columns": [
+      { "name": "campus_id", "type": "INTEGER", "nullable": false, "primaryKey": true },
+      { "name": "campus_name", "type": "VARCHAR(120)", "nullable": false, "primaryKey": false },
+      { "name": "region", "type": "VARCHAR(60)", "nullable": true, "primaryKey": false }
+    ]
+  },
+  {
+    "name": "demo_orders",
+    "schema": "raw",
+    "rowCount": 6,
+    "freshness": "Updated 5m ago",
+    "columns": [
+      { "name": "id", "type": "INTEGER", "nullable": false, "primaryKey": true },
+      { "name": "region", "type": "TEXT", "nullable": false, "primaryKey": false },
+      { "name": "amount", "type": "DECIMAL(10,2)", "nullable": false, "primaryKey": false },
+      { "name": "ordered_at", "type": "DATE", "nullable": false, "primaryKey": false }
+    ]
+  }
+]

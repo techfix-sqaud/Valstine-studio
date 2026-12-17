@@ -54,6 +54,18 @@ function analyzeDiffRisk(d: SchemaDiffEntry): RiskTag[] {
   if (d.type === "table_added") {
     tags.push({ level: "info", label: "Safe", detail: "New table creation has no risk to existing data.", icon: Clock });
   }
+  if (d.type === "fk_removed") {
+    tags.push({ level: "warn", label: "Referential Integrity", detail: "Dropping this foreign key removes enforcement of the relationship — orphaned rows become possible.", icon: AlertTriangle });
+  }
+  if (d.type === "fk_added") {
+    tags.push({ level: "warn", label: "Validation Risk", detail: "Adding a foreign key validates all existing rows — it will fail if any current data violates the relationship.", icon: AlertTriangle });
+  }
+  if (d.type === "index_added") {
+    tags.push({ level: "info", label: "Lock Risk", detail: "Building a new index can briefly lock writes on large tables unless created concurrently.", icon: Lock });
+  }
+  if (d.type === "index_removed") {
+    tags.push({ level: "info", label: "Perf Risk", detail: "Removing this index may slow down queries that relied on it.", icon: Clock });
+  }
 
   return tags;
 }
@@ -106,32 +118,27 @@ function buildDiffLines(diffs: SchemaDiffEntry[]): DiffLine[] {
     const tableRemoved = tableDiffs.some((d) => d.type === "table_removed");
 
     if (tableAdded) {
-      lines.push({
-        leftNum: null,
-        rightNum: rightNum++,
-        leftText: "",
-        rightText: `CREATE TABLE ${tableKey} (`,
-        type: "added",
-      });
       const td = tableDiffs.find((d) => d.type === "table_added");
-      if (td?.migrationUp) {
-        for (const l of td.migrationUp.split("\n").slice(1, -1)) {
+      // migrationUp is the full CREATE TABLE + inline indexes; foreign keys
+      // for this new table arrive as separate deferred fk_added entries in
+      // the same group (see diff.ts) so they render right after it.
+      const migLines = (td?.migrationUp ?? `CREATE TABLE ${tableKey} (\n);`)
+        .split("\n")
+        .filter((l) => l.trim().length > 0);
+      for (const l of migLines) {
+        lines.push({ leftNum: null, rightNum: rightNum++, leftText: "", rightText: l, type: "added" });
+      }
+      for (const d of tableDiffs) {
+        if (d.type === "fk_added" && d !== td) {
           lines.push({
             leftNum: null,
             rightNum: rightNum++,
             leftText: "",
-            rightText: l,
+            rightText: `  + FK ${d.details ?? ""}`,
             type: "added",
           });
         }
       }
-      lines.push({
-        leftNum: null,
-        rightNum: rightNum++,
-        leftText: "",
-        rightText: ");",
-        type: "added",
-      });
       lines.push({
         leftNum: null,
         rightNum: null,
@@ -143,32 +150,27 @@ function buildDiffLines(diffs: SchemaDiffEntry[]): DiffLine[] {
     }
 
     if (tableRemoved) {
-      lines.push({
-        leftNum: leftNum++,
-        rightNum: null,
-        leftText: `CREATE TABLE ${tableKey} (`,
-        rightText: "",
-        type: "removed",
-      });
       const td = tableDiffs.find((d) => d.type === "table_removed");
-      if (td?.migrationDown) {
-        for (const l of td.migrationDown.split("\n").slice(1, -1)) {
+      // migrationDown is the full CREATE TABLE + inline indexes (what
+      // recreating this table looks like); its foreign keys arrive as
+      // separate deferred fk_added entries in the same group (see diff.ts).
+      const migLines = (td?.migrationDown ?? `CREATE TABLE ${tableKey} (\n);`)
+        .split("\n")
+        .filter((l) => l.trim().length > 0);
+      for (const l of migLines) {
+        lines.push({ leftNum: leftNum++, rightNum: null, leftText: l, rightText: "", type: "removed" });
+      }
+      for (const d of tableDiffs) {
+        if (d.type === "fk_added" && d !== td) {
           lines.push({
             leftNum: leftNum++,
             rightNum: null,
-            leftText: l,
+            leftText: `  + FK ${d.details ?? ""}`,
             rightText: "",
             type: "removed",
           });
         }
       }
-      lines.push({
-        leftNum: leftNum++,
-        rightNum: null,
-        leftText: ");",
-        rightText: "",
-        type: "removed",
-      });
       lines.push({
         leftNum: null,
         rightNum: null,
@@ -216,6 +218,38 @@ function buildDiffLines(diffs: SchemaDiffEntry[]): DiffLine[] {
           leftText: `  ~ ${d.column}  ${before}`,
           rightText: `  ~ ${d.column}  ${after}`,
           type: "modified",
+        });
+      } else if (d.type === "fk_added") {
+        lines.push({
+          leftNum: null,
+          rightNum: rightNum++,
+          leftText: "",
+          rightText: `  + FK ${d.details ?? ""}`,
+          type: "added",
+        });
+      } else if (d.type === "fk_removed") {
+        lines.push({
+          leftNum: leftNum++,
+          rightNum: null,
+          leftText: `  - FK ${d.details ?? ""}`,
+          rightText: "",
+          type: "removed",
+        });
+      } else if (d.type === "index_added") {
+        lines.push({
+          leftNum: null,
+          rightNum: rightNum++,
+          leftText: "",
+          rightText: `  + IDX ${d.name}  ${d.details ?? ""}`,
+          type: "added",
+        });
+      } else if (d.type === "index_removed") {
+        lines.push({
+          leftNum: leftNum++,
+          rightNum: null,
+          leftText: `  - IDX ${d.name}  ${d.details ?? ""}`,
+          rightText: "",
+          type: "removed",
         });
       }
     }
@@ -384,6 +418,10 @@ function ChangeSummary({ diffs }: { diffs: SchemaDiffEntry[] }) {
       columns_added: 0,
       columns_removed: 0,
       columns_changed: 0,
+      fks_added: 0,
+      fks_removed: 0,
+      indexes_added: 0,
+      indexes_removed: 0,
     };
     for (const d of diffs) {
       if (d.type === "table_added") c.tables_added++;
@@ -391,6 +429,10 @@ function ChangeSummary({ diffs }: { diffs: SchemaDiffEntry[] }) {
       else if (d.type === "column_added") c.columns_added++;
       else if (d.type === "column_removed") c.columns_removed++;
       else if (d.type === "column_changed") c.columns_changed++;
+      else if (d.type === "fk_added") c.fks_added++;
+      else if (d.type === "fk_removed") c.fks_removed++;
+      else if (d.type === "index_added") c.indexes_added++;
+      else if (d.type === "index_removed") c.indexes_removed++;
     }
     return c;
   }, [diffs]);
@@ -425,15 +467,27 @@ function ChangeSummary({ diffs }: { diffs: SchemaDiffEntry[] }) {
           {counts.columns_changed > 0 && (
             <span className="text-blue-400">~{counts.columns_changed} col</span>
           )}
+          {counts.fks_added > 0 && (
+            <span className="text-green-400">+{counts.fks_added} fk</span>
+          )}
+          {counts.fks_removed > 0 && (
+            <span className="text-red-400">-{counts.fks_removed} fk</span>
+          )}
+          {counts.indexes_added > 0 && (
+            <span className="text-green-400">+{counts.indexes_added} idx</span>
+          )}
+          {counts.indexes_removed > 0 && (
+            <span className="text-red-400">-{counts.indexes_removed} idx</span>
+          )}
         </div>
       </button>
       {open && (
         <div className="px-4 pb-2 space-y-1">
           {diffs.map((d, i) => {
             const color =
-              d.type === "table_added" || d.type === "column_added"
+              d.type === "table_added" || d.type === "column_added" || d.type === "fk_added" || d.type === "index_added"
                 ? "bg-green-500/15 text-green-400 border-green-500/30"
-                : d.type === "table_removed" || d.type === "column_removed"
+                : d.type === "table_removed" || d.type === "column_removed" || d.type === "fk_removed" || d.type === "index_removed"
                   ? "bg-red-500/15 text-red-400 border-red-500/30"
                   : "bg-blue-500/15 text-blue-400 border-blue-500/30";
             const risks = analyzeDiffRisk(d).filter(r => r.level !== "info");
@@ -441,7 +495,7 @@ function ChangeSummary({ diffs }: { diffs: SchemaDiffEntry[] }) {
               <div key={i} className="flex items-center gap-1.5 flex-wrap">
                 <span className={cn("text-[11px] px-2 py-0.5 rounded border", color)}>
                   {d.schema}.{d.table}
-                  {d.column ? `.${d.column}` : ""}
+                  {d.column ? `.${d.column}` : d.name ? `.${d.name}` : ""}
                 </span>
                 {risks.map((r, ri) => <RiskBadge key={ri} tag={r} />)}
               </div>

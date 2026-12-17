@@ -3,7 +3,7 @@ import { validateIdentifier } from '../sql-utils.js';
 import { snapshotSchemaGeneric, searchGeneric } from '../generic.js';
 import type {
   ColumnInfo, ConnectionPayload, DbAdapter, DbCapabilities, ExplainResult,
-  FunctionInfo, IndexInfo, NormalizedResult, SchemaIndexInfo, SchemaSnapshot,
+  ForeignKeyInfo, FunctionInfo, IndexInfo, NormalizedResult, SchemaIndexInfo, SchemaSnapshot,
   SearchMatch, TableInfo, TriggerInfo,
 } from '../types.js';
 
@@ -187,6 +187,39 @@ async function listSchemaIndexes(c: ConnectionPayload, schema?: string): Promise
   }
 }
 
+async function listForeignKeys(c: ConnectionPayload, tableName: string, schema?: string): Promise<ForeignKeyInfo[]> {
+  try {
+    const s = schema || 'dbo';
+    const r = await getDb(c).raw(
+      `SELECT fk.name AS name, c1.name AS column_name,
+        sc2.name AS ref_schema, t2.name AS ref_table, c2.name AS ref_column,
+        fk.update_referential_action_desc AS on_update, fk.delete_referential_action_desc AS on_delete
+       FROM sys.foreign_keys fk
+       JOIN sys.foreign_key_columns fkc ON fkc.constraint_object_id = fk.object_id
+       JOIN sys.tables t1 ON t1.object_id = fk.parent_object_id
+       JOIN sys.schemas sc1 ON sc1.schema_id = t1.schema_id
+       JOIN sys.columns c1 ON c1.object_id = fkc.parent_object_id AND c1.column_id = fkc.parent_column_id
+       JOIN sys.tables t2 ON t2.object_id = fk.referenced_object_id
+       JOIN sys.schemas sc2 ON sc2.schema_id = t2.schema_id
+       JOIN sys.columns c2 ON c2.object_id = fkc.referenced_object_id AND c2.column_id = fkc.referenced_column_id
+       WHERE t1.name = ? AND sc1.name = ?
+       ORDER BY fk.name, fkc.constraint_column_id`,
+      [tableName, s],
+    );
+    return (Array.isArray(r) ? r : []).map((row: any) => ({
+      name: row.name,
+      column: row.column_name,
+      refSchema: row.ref_schema,
+      refTable: row.ref_table,
+      refColumn: row.ref_column,
+      onUpdate: row.on_update ?? undefined,
+      onDelete: row.on_delete ?? undefined,
+    }));
+  } catch {
+    return [];
+  }
+}
+
 async function listFunctions(c: ConnectionPayload, schema?: string): Promise<FunctionInfo[]> {
   try {
     const s = schema || 'dbo';
@@ -291,6 +324,7 @@ export const mssqlAdapter: DbAdapter = {
   getRowCount,
   listIndexes,
   listSchemaIndexes,
+  listForeignKeys,
   listFunctions,
   listTriggers,
   listSequences,

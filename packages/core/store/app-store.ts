@@ -5,15 +5,16 @@ import { DEFAULT_PRESET_ID, DEFAULT_TERMINAL_FONT, DEFAULT_TERMINAL_FONT_SIZE, g
 import type { SourceControlProvider, SourceControlSettings } from '../lib/source-control';
 import { extractVariables, substituteVariables } from '../lib/query-variables';
 import { detectDestructiveOperation, type DestructiveOp } from '../lib/query-safety';
+import { splitSqlStatements } from '../lib/sql-split';
 import { restoreSessionFromIDB } from '../lib/session-restore';
 import { analyzeImpact, type ImpactReport } from '../lib/impact-analysis';
 import { callSqlOptimizer, isLikelyDestructive, type SqlOptimizerResult, type RecycleBinEntry } from '../lib/sql-optimizer';
 import { sendAiChat } from '../lib/ai-client';
 import { THEME_OPTIONS, DEFAULT_THEME_ID, applyThemeClass, isThemeId, type ThemeId } from '../lib/themes';
 
-// Check every semicolon-separated statement, not just the first
+// Check every statement, not just the first
 function detectAnyDestructive(sql: string): DestructiveOp | null {
-  const stmts = sql.split(';').map(s => s.trim()).filter(Boolean);
+  const stmts = splitSqlStatements(sql);
   for (const s of stmts) {
     const op = detectDestructiveOperation(s);
     if (op) return op;
@@ -395,11 +396,8 @@ export const useAppStore = create<AppState>((set, get) => ({
     const conn = state.connections.find(c => c.id === connId);
     if (!queryText.trim() || !conn) return;
 
-    // Split on semicolons, skip empty/comment-only chunks
-    const statements = queryText
-      .split(';')
-      .map(s => s.trim())
-      .filter(s => s && !/^--/.test(s));
+    // Split on top-level semicolons ($$ bodies, strings and comments are respected)
+    const statements = splitSqlStatements(queryText);
 
     if (statements.length <= 1) { get().executeQuery(); return; }
 
@@ -418,6 +416,15 @@ export const useAppStore = create<AppState>((set, get) => ({
       } catch (err: any) {
         const elapsed = Math.round(performance.now() - start);
         results.push({ index: i, sql: label, result: { columns: [], rows: [], rowCount: 0, executionTime: elapsed, status: 'error', message: err.message ?? 'Failed' } });
+      }
+      // Later statements usually depend on earlier ones — stop at the first
+      // failure instead of producing a cascade of "does not exist" errors.
+      if (results[results.length - 1].result.status === 'error') {
+        const skipped = statements.length - i - 1;
+        if (skipped > 0) {
+          results.push({ index: i + 1, sql: `${skipped} remaining statement(s) skipped`, result: { columns: [], rows: [], rowCount: 0, executionTime: 0, status: 'error', message: `Stopped after statement ${i + 1} failed; ${skipped} statement(s) not run.` } });
+        }
+        break;
       }
     }
 

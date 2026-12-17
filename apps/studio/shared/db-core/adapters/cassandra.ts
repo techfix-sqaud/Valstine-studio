@@ -3,7 +3,7 @@ import { validateIdentifier } from '../sql-utils.js';
 import { snapshotSchemaGeneric, searchGeneric } from '../generic.js';
 import type {
   ColumnInfo, ConnectionPayload, DbAdapter, DbCapabilities, ExplainResult,
-  FunctionInfo, IndexInfo, NormalizedResult, SchemaIndexInfo, SchemaSnapshot,
+  ForeignKeyInfo, FunctionInfo, IndexInfo, NormalizedResult, SchemaIndexInfo, SchemaSnapshot,
   SearchMatch, TableInfo, TriggerInfo,
 } from '../types.js';
 
@@ -186,6 +186,11 @@ async function listSchemaIndexes(c: ConnectionPayload, _schema?: string): Promis
   }
 }
 
+// CQL has no referential-integrity concept — no foreign keys to report.
+async function listForeignKeys(_c: ConnectionPayload, _tableName: string, _schema?: string): Promise<ForeignKeyInfo[]> {
+  return [];
+}
+
 async function listFunctions(_c: ConnectionPayload, _schema?: string): Promise<FunctionInfo[]> {
   return [];
 }
@@ -262,6 +267,7 @@ export const cassandraAdapter: DbAdapter = {
   getRowCount,
   listIndexes,
   listSchemaIndexes,
+  listForeignKeys,
   listFunctions,
   listTriggers,
   listSequences,

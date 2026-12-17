@@ -1,0 +1,59 @@
+{
+  "cohortGrowth": {
+    "columns": ["cohort_month", "active_learners"],
+    "rows": [
+      { "cohort_month": "2026-01", "active_learners": 812 },
+      { "cohort_month": "2026-02", "active_learners": 945 },
+      { "cohort_month": "2026-03", "active_learners": 1023 },
+      { "cohort_month": "2026-04", "active_learners": 1187 },
+      { "cohort_month": "2026-05", "active_learners": 1290 },
+      { "cohort_month": "2026-06", "active_learners": 1355 }
+    ],
+    "rowsScanned": 182340,
+    "plan": [
+      "Seq Scan on analytics.student_sessions  (cost=0.00..3820.40 rows=182340 width=24)",
+      "  Filter: (cohort_month IS NOT NULL)",
+      "GroupAggregate  (cost=3820.40..3902.10 rows=6 width=16)",
+      "  Group Key: cohort_month"
+    ]
+  },
+  "regionOrders": {
+    "columns": ["region", "total_amount", "order_count"],
+    "rows": [
+      { "region": "North", "total_amount": 801.5, "order_count": 2 },
+      { "region": "West", "total_amount": 576.35, "order_count": 2 },
+      { "region": "South", "total_amount": 198.75, "order_count": 1 },
+      { "region": "Central", "total_amount": 356.4, "order_count": 1 }
+    ],
+    "rowsScanned": 6,
+    "plan": [
+      "Seq Scan on raw.demo_orders  (cost=0.00..1.06 rows=6 width=20)",
+      "GroupAggregate  (cost=1.06..1.20 rows=4 width=20)",
+      "  Group Key: region"
+    ]
+  },
+  "campusRollup": {
+    "columns": ["campus_name", "learner_count", "avg_session_minutes"],
+    "rows": [
+      { "campus_name": "Austin Downtown", "learner_count": 412, "avg_session_minutes": 38.2 },
+      { "campus_name": "Chicago Loop", "learner_count": 389, "avg_session_minutes": 41.7 },
+      { "campus_name": "Remote / Online", "learner_count": 1204, "avg_session_minutes": 29.4 },
+      { "campus_name": "Denver Central", "learner_count": 256, "avg_session_minutes": 44.1 }
+    ],
+    "rowsScanned": 45210,
+    "plan": [
+      "Hash Join  (cost=812.00..2140.55 rows=45210 width=32)",
+      "  Hash Cond: (learners.campus_id = campuses.campus_id)",
+      "GroupAggregate  (cost=2140.55..2201.10 rows=4 width=24)",
+      "  Group Key: campus_name"
+    ]
+  },
+  "default": {
+    "columns": ["metric", "value"],
+    "rows": [
+      { "metric": "note", "value": "No fixture matched this query; showing a sample result shape." }
+    ],
+    "rowsScanned": 0,
+    "plan": ["Result  (cost=0.00..0.00 rows=1 width=0)"]
+  }
+}

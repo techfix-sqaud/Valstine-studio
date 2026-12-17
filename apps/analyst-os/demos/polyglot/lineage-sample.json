@@ -1,0 +1,17 @@
+{
+  "nodes": [
+    { "id": "raw_demo_orders", "label": "raw.demo_orders", "kind": "table", "x": 40, "y": 30 },
+    { "id": "analytics_student_sessions", "label": "analytics.student_sessions", "kind": "table", "x": 40, "y": 170 },
+    { "id": "model_cohort_growth", "label": "model: cohort_growth", "kind": "model", "x": 300, "y": 100 },
+    { "id": "block_sql_1", "label": "SQL block: Cohort growth", "kind": "block", "x": 560, "y": 40 },
+    { "id": "block_visual_1", "label": "Visual: Active learners trend", "kind": "block", "x": 560, "y": 170 },
+    { "id": "dashboard_exec", "label": "Executive Dashboard", "kind": "dashboard", "x": 800, "y": 100 }
+  ],
+  "edges": [
+    { "from": "raw_demo_orders", "to": "model_cohort_growth" },
+    { "from": "analytics_student_sessions", "to": "model_cohort_growth" },
+    { "from": "model_cohort_growth", "to": "block_sql_1" },
+    { "from": "block_sql_1", "to": "block_visual_1" },
+    { "from": "block_visual_1", "to": "dashboard_exec" }
+  ]
+}

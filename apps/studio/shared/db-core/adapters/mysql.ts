@@ -3,7 +3,7 @@ import { validateIdentifier } from '../sql-utils.js';
 import { snapshotSchemaGeneric, searchGeneric } from '../generic.js';
 import type {
   ColumnInfo, ConnectionPayload, DbAdapter, DbCapabilities, ExplainResult,
-  FunctionInfo, IndexInfo, NormalizedResult, SchemaIndexInfo, SchemaSnapshot,
+  ForeignKeyInfo, FunctionInfo, IndexInfo, NormalizedResult, SchemaIndexInfo, SchemaSnapshot,
   SearchMatch, TableInfo, TriggerInfo,
 } from '../types.js';
 
@@ -165,6 +165,33 @@ async function listSchemaIndexes(c: ConnectionPayload, _schema?: string): Promis
   }
 }
 
+async function listForeignKeys(c: ConnectionPayload, tableName: string, _schema?: string): Promise<ForeignKeyInfo[]> {
+  try {
+    const [rows] = await getDb(c).raw(
+      `SELECT kcu.CONSTRAINT_NAME AS name, kcu.COLUMN_NAME AS column_name,
+        kcu.REFERENCED_TABLE_SCHEMA AS ref_schema, kcu.REFERENCED_TABLE_NAME AS ref_table, kcu.REFERENCED_COLUMN_NAME AS ref_column,
+        rc.UPDATE_RULE AS on_update, rc.DELETE_RULE AS on_delete
+       FROM information_schema.KEY_COLUMN_USAGE kcu
+       JOIN information_schema.REFERENTIAL_CONSTRAINTS rc
+         ON kcu.CONSTRAINT_NAME = rc.CONSTRAINT_NAME AND kcu.CONSTRAINT_SCHEMA = rc.CONSTRAINT_SCHEMA
+       WHERE kcu.TABLE_SCHEMA = DATABASE() AND kcu.TABLE_NAME = ? AND kcu.REFERENCED_TABLE_NAME IS NOT NULL
+       ORDER BY kcu.CONSTRAINT_NAME, kcu.ORDINAL_POSITION`,
+      [tableName],
+    );
+    return (rows as any[]).map((row) => ({
+      name: row.name,
+      column: row.column_name,
+      refSchema: row.ref_schema,
+      refTable: row.ref_table,
+      refColumn: row.ref_column,
+      onUpdate: row.on_update ?? undefined,
+      onDelete: row.on_delete ?? undefined,
+    }));
+  } catch {
+    return [];
+  }
+}
+
 async function listFunctions(c: ConnectionPayload, _schema?: string): Promise<FunctionInfo[]> {
   try {
     const [rows] = await getDb(c).raw(
@@ -260,6 +287,7 @@ export const mysqlAdapter: DbAdapter = {
   getRowCount,
   listIndexes,
   listSchemaIndexes,
+  listForeignKeys,
   listFunctions,
   listTriggers,
   listSequences,

@@ -403,17 +403,21 @@ function ResultsTable() {
 
   if (queryResult.status === "error") {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center gap-2 p-4">
-        <div className="flex items-center gap-2 text-destructive text-sm font-medium">
-          <AlertTriangle className="w-4 h-4" />
-          Query Error
+      // min-h-0 + overflow-auto let long errors scroll; my-auto keeps short ones centered
+      // without clipping the top (justify-center would clip overflowing content).
+      <div className="flex-1 min-h-0 overflow-auto flex flex-col items-center p-4">
+        <div className="my-auto flex flex-col items-center gap-2 w-full">
+          <div className="flex items-center gap-2 text-destructive text-sm font-medium">
+            <AlertTriangle className="w-4 h-4" />
+            Query Error
+          </div>
+          <pre className="max-w-[90%] text-xs text-destructive/90 bg-destructive/10 border border-destructive/20 rounded-md p-3 whitespace-pre-wrap break-words font-mono select-text">
+            {queryResult.message ?? "Unknown error"}
+          </pre>
+          {queryResult.executionTime > 0 && (
+            <span className="text-[11px] text-muted-foreground">Failed after {queryResult.executionTime}ms</span>
+          )}
         </div>
-        <pre className="max-w-[90%] text-xs text-destructive/90 bg-destructive/10 border border-destructive/20 rounded-md p-3 whitespace-pre-wrap break-words font-mono">
-          {queryResult.message ?? "Unknown error"}
-        </pre>
-        {queryResult.executionTime > 0 && (
-          <span className="text-[11px] text-muted-foreground">Failed after {queryResult.executionTime}ms</span>
-        )}
       </div>
     );
   }
